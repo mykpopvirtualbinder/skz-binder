@@ -15,7 +15,7 @@ import {
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const FOLDERS = new Set(["inbox", "sent", "archive", "trash"]);
+const FOLDERS = new Set(["inbox", "sent", "archive", "junk", "trash"]);
 
 function folderFrom(value: string | null | undefined) {
   const folder = (value || "").trim().toLowerCase();

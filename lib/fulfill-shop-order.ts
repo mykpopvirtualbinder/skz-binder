@@ -40,7 +40,9 @@ export async function fulfillShopProduct(
 ): Promise<void> {
   const { data: profile, error: readErr } = await admin
     .from("profiles")
-    .select("puntos, extra_binders, extra_pages, extra_separators, is_premium")
+    .select(
+      "puntos, extra_binders, extra_pages, extra_separators, extra_shelves_binders, extra_shelves_albums, is_premium",
+    )
     .eq("user_id", userId)
     .single();
 
@@ -83,7 +85,27 @@ export async function fulfillShopProduct(
     return;
   }
 
-  if (productId.startsWith("s_")) {
+  if (productId === "sh_b_1") {
+    const extra = (Number((profile as { extra_shelves_binders?: number }).extra_shelves_binders) || 0) + 1;
+    const { error } = await admin
+      .from("profiles")
+      .update({ extra_shelves_binders: extra })
+      .eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+
+  if (productId === "sh_a_1") {
+    const extra = (Number((profile as { extra_shelves_albums?: number }).extra_shelves_albums) || 0) + 1;
+    const { error } = await admin
+      .from("profiles")
+      .update({ extra_shelves_albums: extra })
+      .eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+
+  if (/^s_\d+$/.test(productId)) {
     const add = separatorsPack(productId);
     if (add <= 0) throw new Error("Invalid separators product");
     const extra = (Number(profile.extra_separators) || 0) + add;

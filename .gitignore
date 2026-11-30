@@ -54,3 +54,6 @@ node_modules
 *.mp4
 *.zip
 .env*.local
+
+.venv-rembg/
+.u2net/

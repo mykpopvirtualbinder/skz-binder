@@ -73,6 +73,7 @@ const SYSTEM: MailFolder[] = [
   { path: "inbox", name: "inbox", parentPath: "", specialUse: "\\Inbox", delimiter: "/", selectable: true },
   { path: "sent", name: "sent", parentPath: "", specialUse: "\\Sent", delimiter: "/", selectable: true },
   { path: "archive", name: "archive", parentPath: "", specialUse: "\\Archive", delimiter: "/", selectable: true },
+  { path: "junk", name: "junk", parentPath: "", specialUse: "\\Junk", delimiter: "/", selectable: true },
   { path: "trash", name: "trash", parentPath: "", specialUse: "\\Trash", delimiter: "/", selectable: true },
 ];
 

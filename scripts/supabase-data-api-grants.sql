@@ -43,6 +43,7 @@ DECLARE
     'binder_pages|SELECT,INSERT,UPDATE,DELETE|authenticated',
     'page_slots|SELECT,INSERT,UPDATE,DELETE|authenticated',
     'covers|SELECT,INSERT,UPDATE,DELETE|authenticated',
+    'user_shelves|SELECT,INSERT,UPDATE,DELETE|authenticated',
 
     -- Library colaboraciones
     'aportaciones_pcs|SELECT,INSERT,UPDATE,DELETE|authenticated',

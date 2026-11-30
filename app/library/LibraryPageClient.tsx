@@ -26,6 +26,7 @@ import { avisarFavoritos } from "@/lib/avisos";
 import { pingAdminInbox } from "@/lib/ping-admin-inbox";
 import { withWtsKoinsMark } from "@/lib/wts-koins-mark";
 import { stockStatusRank } from "@/lib/catalog-sort";
+import { deriveAlbumRegionKey } from "@/lib/merch-album-filter-meta";
 import BindersShortcut from "../components/BindersShortcut";
 import CatalogLoadingFun from "../components/CatalogLoadingFun";
 import { supabase } from "@/lib/supabase";
@@ -1774,6 +1775,10 @@ function ItemModal({
   const unitLabel = unitType === "ot8" ? t('library.filters.ot8') : unitType === "unit" ? t('library.filters.unit') : t('library.filters.single');
   const collectionKind = collectionKindForItem(item, albumName);
   const collectionLabel = collectionChipLabel(collectionKind, t);
+  const albumRegionKey = deriveAlbumRegionKey({ image_url: String(item.image_url || "") });
+  const albumRegionLabel = albumRegionKey
+    ? t(`merch.album_regions_${albumRegionKey}`)
+    : null;
   const inspectSrc = (face === "front" ? shownFront : shownBack) || "";
 
   const uiWttDisplay = counts.wtt;
@@ -1976,10 +1981,13 @@ function ItemModal({
         >
           <div data-tour="pc-modal-meta" className="library-item-modal-meta-chips" style={{ display: "flex", flexWrap: "wrap", gap: 8, minWidth: 0, flex: 1, alignItems: "center" }}>
             <MetaRow icon={<Users size={16} strokeWidth={2.2} />} label={t("binders.picker.group")} value={prettySlug(groupName)} />
-            <MetaRow icon={collectionChipIcon(collectionKind)} label={collectionLabel} value={prettyAlbumDisplay(albumName)} />
+            <MetaRow icon={collectionChipIcon(collectionKind)} label={collectionLabel} value={prettyAlbumDisplay(albumName, albumRegionKey)} />
             <MetaRow icon={<Mic2 size={16} strokeWidth={2.2} />} label={t("binders.picker.version")} value={isPersonalCard ? (prettySlugTitle(item.version_name || "") || t("binders.picker.personal")) : prettySlugTitle(item.version ?? "")} />
             <MetaRow icon={<User size={16} strokeWidth={2.2} />} label={t("binders.picker.member")} value={title || "-"} />
             <MetaRow icon={<Layers size={16} strokeWidth={2.2} />} label={t("binders.picker.type")} value={unitLabel} />
+            {albumRegionLabel ? (
+              <MetaRow icon={<MapPin size={16} strokeWidth={2.2} />} label={t("merch.album_filter_region")} value={albumRegionLabel} />
+            ) : null}
             {!hideBinder && inBinder > 0 && <PinBadge t={t} />}
           </div>
 

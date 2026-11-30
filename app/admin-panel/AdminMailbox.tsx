@@ -44,6 +44,7 @@ const SYSTEM = [
   { id: "inbox", label: "Entrada", icon: "inbox" },
   { id: "sent", label: "Enviados", icon: "sent" },
   { id: "archive", label: "Archivo", icon: "archive" },
+  { id: "junk", label: "No deseados", icon: "junk" },
   { id: "trash", label: "Papelera", icon: "trash" },
 ] as const;
 
@@ -581,6 +582,7 @@ function FolderIcon({ name }: { name: string }) {
   if (name === "inbox") return <svg {...common}><path d="M3 12h5l2 3h4l2-3h5" /><path d="M5 6h14l2 6v7H3v-7Z" /></svg>;
   if (name === "sent") return <svg {...common}><path d="m4 12 16-8-6 16-2.5-6.5Z" /></svg>;
   if (name === "archive") return <svg {...common}><path d="M3 6h18v4H3z" /><path d="M5 10v8h14v-8" /><path d="M10 14h4" /></svg>;
+  if (name === "junk") return <svg {...common}><circle cx="12" cy="12" r="8" /><path d="m7 7 10 10" /></svg>;
   if (name === "trash") return <svg {...common}><path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M7 7l1 13h8l1-13" /></svg>;
   return <svg {...common}><path d="M3 7h6l2 2h10v10H3z" /></svg>;
 }

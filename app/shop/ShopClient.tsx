@@ -15,6 +15,7 @@ import {
 const TAB_ACCENTS: Record<string, string> = {
   suscripcion: "var(--shop-tab-suscripcion)",
   binders: "var(--shop-tab-binders)",
+  shelves: "var(--shop-tab-binders)",
   paginas: "var(--shop-tab-paginas)",
   separadores: "var(--shop-tab-binders)",
   koins: "var(--shop-tab-koins)",
@@ -61,6 +62,10 @@ const PRODUCTOS = {
     { id: 'b_1', name: '+1 Binder Extra', price: 1.99, vipPrice: 0.99, pointPriceVIP: 200 },
     { id: 'b_3', name: 'Pack 3 Binders', price: 4.99, vipPrice: 2.49, popular: true, pointPriceVIP: 500 },
     { id: 'b_6', name: 'Pack 6 Binders', price: 8.99, vipPrice: 4.49, pointPriceVIP: 900 },
+  ],
+  shelves: [
+    { id: 'sh_b_1', name: '+1 Estantería Binders', price: 2.49, vipPrice: 1.49, pointPriceVIP: 350, popular: true },
+    { id: 'sh_a_1', name: '+1 Estantería Álbumes', price: 2.49, vipPrice: 1.49, pointPriceVIP: 350 },
   ],
   paginas: [
     { id: 'p_3', name: 'Pack 3 Páginas', price: 0.99, vipPrice: 0.49, pointPriceVIP: 100 },
@@ -127,6 +132,7 @@ export default function ShopClient() {
     return {
       suscripcion: PRODUCTOS.suscripcion.map(localizeProduct),
       binders: PRODUCTOS.binders.map(localizeProduct),
+      shelves: PRODUCTOS.shelves.map(localizeProduct),
       paginas: PRODUCTOS.paginas.map(localizeProduct),
       separadores: PRODUCTOS.separadores.map(localizeProduct),
       koins: PRODUCTOS.koins.map(localizeProduct),
@@ -315,7 +321,13 @@ export default function ShopClient() {
             updates.extra_pages = ((profile as any)?.extra_pages || 0) + comprados;
             if (isFreeClaim) updates.pages_claimed = ((profile as any)?.pages_claimed || 0) + 1;
           }
-          else if (prod.id.startsWith('s_')) {
+          else if (prod.id === 'sh_b_1') {
+            updates.extra_shelves_binders = ((profile as any)?.extra_shelves_binders || 0) + 1;
+          }
+          else if (prod.id === 'sh_a_1') {
+            updates.extra_shelves_albums = ((profile as any)?.extra_shelves_albums || 0) + 1;
+          }
+          else if (/^s_\d+$/.test(prod.id)) {
             const comprados = parseInt(prod.id.split('_')[1]);
             updates.extra_separators = ((profile as any)?.extra_separators || 0) + comprados;
             if (isFreeClaim) updates.separators_claimed = ((profile as any)?.separators_claimed || 0) + 1;
@@ -383,11 +395,13 @@ export default function ShopClient() {
 
         let cabeEnPlanGratis = false;
 
-        if (prod.id.startsWith('b_')) {
+        if (prod.id.startsWith('sh_')) {
+          cabeEnPlanGratis = false;
+        } else if (prod.id.startsWith('b_')) {
           cabeEnPlanGratis = (usedCounts.binders + packSize) <= userBaseLimit.binders;
         } else if (prod.id.startsWith('p_')) {
           cabeEnPlanGratis = (usedCounts.pages + packSize) <= userBaseLimit.pages;
-        } else if (prod.id.startsWith('s_')) {
+        } else if (/^s_\d+$/.test(prod.id)) {
           cabeEnPlanGratis = (usedCounts.separators + packSize) <= userBaseLimit.separators;
         }
 
@@ -528,6 +542,7 @@ export default function ShopClient() {
   const TABS = [
     { key: "suscripcion", label: `👑 ${t('shop.tab_vip')}`, icon: <Crown size={16} /> },
     { key: "binders", label: `🏢 ${t('shop.tab_binders')}`, icon: <BookOpen size={16} /> },
+    { key: "shelves", label: `📚 ${t('shop.tab_shelves') || t('shelves.title')}`, icon: <ImageIcon size={16} /> },
     { key: "paginas", label: `📄 ${t('shop.tab_pages')}`, icon: <LayoutGrid size={16} /> },
     { key: "separadores", label: `🔖 ${t('shop.tab_separators')}`, icon: <Bookmark size={16} /> },
     { key: "koins", label: `✨ ${t('shop.tab_koins')}`, icon: <Sparkles size={16} /> }
@@ -607,6 +622,7 @@ export default function ShopClient() {
           
           {activeTab === 'suscripcion' && renderProducts(localizedProducts.suscripcion)}
           {activeTab === 'binders' && renderProducts(localizedProducts.binders)}
+          {activeTab === 'shelves' && renderProducts(localizedProducts.shelves)}
           {activeTab === 'paginas' && renderProducts(localizedProducts.paginas)}
           {activeTab === 'separadores' && renderProducts(localizedProducts.separadores)}
           {activeTab === 'koins' && renderProducts(localizedProducts.koins)}

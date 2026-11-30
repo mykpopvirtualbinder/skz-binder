@@ -14066,19 +14066,53 @@ bottom: 8px;
 {binderPages.length > 0 && (
   <div style={{ width: "100%", marginTop: 14 }}>
     
-    {/* TÍTULO + BOTÓN VOLVER */}
-    <div style={{ 
-      width: "100%", 
-      maxWidth: isMobile ? 390 : 1120, 
-      margin: "0 auto 15px auto", 
-      padding: isMobile ? "0 12px" : "0 20px", 
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between"
-    }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: "1 1 auto" }}>
-        <div style={{ width: 4, height: 24, background: binderColor || "var(--color-primary)", borderRadius: 2, flex: "0 0 auto" }} />
-        <h2 style={{ margin: 0, minWidth: 0, flex: "1 1 auto", fontSize: isMobile ? 22 : 32, fontWeight: 950, color: "var(--text-main)", letterSpacing: "-0.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+    {/* TÍTULO (+ i) / debajo: desplegable + volver */}
+    <div
+      style={{
+        width: "100%",
+        maxWidth: isMobile ? 390 : 1120,
+        margin: "0 auto 15px auto",
+        padding: isMobile ? "0 12px" : "0 20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          minWidth: 0,
+          width: "100%",
+        }}
+      >
+        <div
+          style={{
+            width: 4,
+            height: 24,
+            background: binderColor || "var(--color-primary)",
+            borderRadius: 2,
+            flex: "0 0 auto",
+          }}
+        />
+        <h2
+          style={{
+            margin: 0,
+            minWidth: 0,
+            flex: "0 1 auto",
+            maxWidth: "min(70vw, 520px)",
+            fontSize: isMobile ? 22 : 32,
+            fontWeight: 950,
+            color: "var(--text-main)",
+            letterSpacing: "-0.5px",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            textAlign: "center",
+          }}
+        >
           {binderTitle}
         </h2>
         <button
@@ -14104,8 +14138,17 @@ bottom: 8px;
         </button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "0 0 auto" }}>
-        {myBinders.length > 1 && (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          flexWrap: "wrap",
+          width: "100%",
+        }}
+      >
+        {myBinders.length > 1 ? (
           <select
             aria-label={t("binders.switch_binder")}
             value={binderId == null ? "" : String(binderId)}
@@ -14129,16 +14172,18 @@ bottom: 8px;
               router.replace(`/binder?binderId=${nextId}`, { scroll: false });
             }}
             style={{
-              maxWidth: isMobile ? 148 : 220,
+              maxWidth: isMobile ? 160 : 220,
               minWidth: 0,
-              height: 36,
-              padding: "0 8px",
-              borderRadius: 10,
-              border: "1px solid var(--color-border)",
+              height: 40,
+              boxSizing: "border-box",
+              padding: "0 12px",
+              borderRadius: 999,
+              border: "1px solid var(--binder-btn-outline-border)",
               background: "var(--bg-card)",
               color: "var(--text-main)",
-              fontWeight: 800,
+              fontWeight: 900,
               fontSize: 12,
+              lineHeight: "38px",
             }}
           >
             {binderId != null && !myBinders.some((binder) => binder.id === binderId) ? (
@@ -14150,24 +14195,45 @@ bottom: 8px;
               </option>
             ))}
           </select>
-        )}
-      <button
-        type="button"
-        aria-label={t("binders.my_binders")}
-        onClick={() => router.push('/binders')}
-        style={{
-          ...topBtnStyle,
-          padding: "8px 12px",
-          fontSize: 12,
-          background: "var(--bg-card)",
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          flex: "0 0 auto",
-        }}
-      >
-        <Undo2 size={14} /> {isMobile ? "" : t("binders.my_binders")}
-      </button>
+        ) : null}
+        <button
+          type="button"
+          aria-label={t("shelves.back_to_hub")}
+          onClick={() => router.push("/binders")}
+          style={{
+            ...topBtnStyle,
+            height: 40,
+            boxSizing: "border-box",
+            padding: "0 12px",
+            fontSize: 12,
+            background: "var(--bg-card)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            flex: "0 0 auto",
+          }}
+        >
+          <Undo2 size={14} /> {isMobile ? "" : t("shelves.back_to_hub")}
+        </button>
+        <button
+          type="button"
+          aria-label={t("shelves.back_to_manage")}
+          onClick={() => router.push("/binders/manage")}
+          style={{
+            ...topBtnStyle,
+            height: 40,
+            boxSizing: "border-box",
+            padding: "0 12px",
+            fontSize: 12,
+            background: "var(--bg-soft)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            flex: "0 0 auto",
+          }}
+        >
+          <Undo2 size={14} /> {isMobile ? "" : t("shelves.back_to_manage")}
+        </button>
       </div>
     </div>
 
@@ -14195,6 +14261,7 @@ bottom: 8px;
     <div style={{ 
         width: "100%", 
         maxWidth: isMobile ? 390 : 1120, 
+        margin: "0 auto",
         display: "flex", 
         flexDirection: isMobile ? "column" : "row", 
         alignItems: "center", 
@@ -14209,15 +14276,16 @@ bottom: 8px;
   className="pagesCarousel"
   data-tour="binder-strip"
   style={{
-    display: "flex",         // 👈 VITAL para alinear en horizontal
-    alignItems: "center",    // 👈 Centra los elementos verticalmente
-    gap: "16px",             // 👈 Añade separación entre miniaturas
-    width: "100%",           // 👈 Ocupa todo el ancho
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "16px",
+    width: "100%",
     overflowX: "auto",
-    overflowY: "visible",    // Mantiene la luz visible
+    overflowY: "visible",
     padding: "25px 20px",    
     minHeight: "180px",
-    boxSizing: "border-box"
+    boxSizing: "border-box",
   }}
 >
         {/* CONTENEDOR DEL CARRUSEL DE PÁGINAS */}

@@ -16,6 +16,39 @@ export type MerchAlbumCatalogRow = {
   album_version: string;
 };
 
+function normalizeAlbumIdentityPart(value: string | null | undefined): string {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[&]/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/** Same logical album cover (group + title + packaging + version + region). */
+export function merchAlbumIdentityKey(
+  r: Pick<MerchAlbumCatalogRow, "group_name" | "album_title" | "album_type" | "album_version" | "image_url">,
+): string {
+  const p = String(r.image_url || "").toLowerCase();
+  let region = "";
+  if (/(?:\/|^)(korean|korean-albums)(?:\/|$)/.test(p)) region = "korea";
+  else if (/(?:\/|^)(japanese|japanese-albums)(?:\/|$)/.test(p)) region = "japan";
+  else if (/(?:\/|^)(taiwan|taiwanese|taiwanese-albums)(?:\/|$)/.test(p)) region = "taiwan";
+  const typ = String(r.album_type || "").toLowerCase();
+  if (!region) {
+    if (/^(korean|korea)(\/|$)/.test(typ)) region = "korea";
+    else if (/^(japanese|japan)(\/|$)/.test(typ)) region = "japan";
+    else if (/^(taiwan|taiwanese)(\/|$)/.test(typ)) region = "taiwan";
+  }
+  return [
+    normalizeAlbumIdentityPart(r.group_name),
+    normalizeAlbumIdentityPart(r.album_title),
+    region,
+    normalizeAlbumIdentityPart(r.album_type),
+    normalizeAlbumIdentityPart(r.album_version),
+  ].join("|");
+}
+
 const ALBUM_CATEGORY = "Álbumes";
 
 function isAlbumBucket(name: string) {
@@ -473,13 +506,10 @@ export function scanMerchAlbumsFromPublicAlbums(cwd: string = process.cwd()): Me
     return fs.existsSync(abs) ? mapped : url;
   };
 
-  const albumIdentity = (r: MerchAlbumCatalogRow) =>
-    [r.group_name, r.album_title, r.album_type ?? "", r.album_version].join("|").toLowerCase();
-
   const seen = new Map<string, MerchAlbumCatalogRow>();
   const take = (row: MerchAlbumCatalogRow) => {
     const r = { ...row, image_url: preferPublicAlbumsUrl(row.image_url) };
-    const k = albumIdentity(r);
+    const k = merchAlbumIdentityKey(r);
     const prev = seen.get(k);
     if (!prev) {
       seen.set(k, r);

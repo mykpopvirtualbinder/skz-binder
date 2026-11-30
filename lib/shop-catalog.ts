@@ -9,6 +9,8 @@ export type ShopProductId =
   | "b_1"
   | "b_3"
   | "b_6"
+  | "sh_b_1"
+  | "sh_a_1"
   | "p_3"
   | "p_6"
   | "p_9"
@@ -33,6 +35,8 @@ export const SHOP_PRODUCTS: ShopProductRow[] = [
   { id: "b_1", name: "+1 Binder Extra", baseEur: 1.99, vipEur: 0.99, isSub: false },
   { id: "b_3", name: "Pack 3 Binders", baseEur: 4.99, vipEur: 2.49, isSub: false },
   { id: "b_6", name: "Pack 6 Binders", baseEur: 8.99, vipEur: 4.49, isSub: false },
+  { id: "sh_b_1", name: "+1 Estantería Binders", baseEur: 2.49, vipEur: 1.49, isSub: false },
+  { id: "sh_a_1", name: "+1 Estantería Álbumes", baseEur: 2.49, vipEur: 1.49, isSub: false },
   { id: "p_3", name: "Pack 3 Páginas", baseEur: 0.99, vipEur: 0.49, isSub: false },
   { id: "p_6", name: "Pack 6 Páginas", baseEur: 1.49, vipEur: 0.79, isSub: false },
   { id: "p_9", name: "Pack 9 Páginas", baseEur: 1.99, vipEur: 0.99, isSub: false },
@@ -79,9 +83,10 @@ function fitsFreePlan(
   userBase: (typeof LIMITS)[keyof typeof LIMITS]
 ): boolean {
   const n = packSizeFromProductId(id);
+  if (id.startsWith("sh_")) return false;
   if (id.startsWith("b_")) return used.binders + n <= userBase.binders;
   if (id.startsWith("p_")) return used.pages + n <= userBase.pages;
-  if (id.startsWith("s_")) return used.separators + n <= userBase.separators;
+  if (/^s_\d+$/.test(id)) return used.separators + n <= userBase.separators;
   return false;
 }
 

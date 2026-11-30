@@ -73,7 +73,7 @@ function isAlbumItem(item: Pick<MerchItem, "category">) {
 
 const MERCH_INCLUSIONS_DB_CATEGORY = "Inclusions";
 const FOLDER_TREE_CACHE_KEY = "mkb_folder_tree_v1";
-const MERCH_ALBUMS_CACHE_KEY = "mkb_merch_albums_v2";
+const MERCH_ALBUMS_CACHE_KEY = "mkb_merch_albums_v3";
 const MERCH_PRODUCTS_CACHE_KEY = "mkb_merch_products_v2";
 
 type MerchStockKey = "have" | "wtt" | "wts" | "otw" | "wishlist";
@@ -667,6 +667,7 @@ export default function MerchClient({ variant = "merch" }: { variant?: "merch" |
 
 // MODALES
   const [infoModal, setInfoModal] = useState<MerchItem | null>(null);
+  const infoDeepLinkDone = useRef(false);
   useOverlayDismiss(Boolean(infoModal), () => setInfoModal(null));
   const [itemNote, setItemNote] = useState("");
   const [merchStockDraft, setMerchStockDraft] = useState<Record<MerchStockKey, number>>({
@@ -938,6 +939,20 @@ export default function MerchClient({ variant = "merch" }: { variant?: "merch" |
   useEffect(() => {
     void loadMerchData();
   }, [profile?.id, variant]);
+
+  // Deep-link from shelves: /albums?info=<merchId> opens the album info modal.
+  useEffect(() => {
+    const infoId = merchSearchParams.get("info");
+    if (!infoId) {
+      infoDeepLinkDone.current = false;
+      return;
+    }
+    if (infoDeepLinkDone.current || loading) return;
+    const found = merchCatalog.find((m) => m.id === infoId);
+    if (!found) return;
+    infoDeepLinkDone.current = true;
+    setInfoModal(found);
+  }, [loading, merchCatalog, merchSearchParams]);
 
   const convertMerchPersonal = async (id: string) => {
     if (convertingMerchId) return;
@@ -2458,6 +2473,19 @@ export default function MerchClient({ variant = "merch" }: { variant?: "merch" |
                     <>
                       <MerchMetaRow icon={<Layers size={16} strokeWidth={2.2} />} label={t("binders.picker.album")} value={formatCollectionOptionLabel(infoModal.album_title || infoHeading)} />
                       <MerchMetaRow icon={<Mic2 size={16} strokeWidth={2.2} />} label={t("binders.picker.version")} value={formatPhysicalMerchLabel(infoModal.album_version || "")} />
+                      {(() => {
+                        const rk = deriveAlbumRegionKey(infoModal);
+                        const regionLabel = rk
+                          ? t(`merch.album_regions_${rk}`)
+                          : t("merch.album_regions_unknown");
+                        return (
+                          <MerchMetaRow
+                            icon={<MapPin size={16} strokeWidth={2.2} />}
+                            label={t("merch.album_filter_region")}
+                            value={regionLabel}
+                          />
+                        );
+                      })()}
                     </>
                   ) : (
                     <MerchMetaRow icon={<Package size={16} strokeWidth={2.2} />} label={t("merch.title")} value={infoHeading} />

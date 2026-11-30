@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { isStrayKidsPlaceholderMerchAlbumRow } from "@/lib/collection-filters";
-import { scanMerchAlbumsFromPublicAlbums } from "@/lib/merch-albums-catalog-scan";
+import { merchAlbumIdentityKey, scanMerchAlbumsFromPublicAlbums } from "@/lib/merch-albums-catalog-scan";
 import { peekScanCache, setScanCache } from "@/lib/server-catalog-cache";
 import { loadStoredAlbumCatalogRows } from "@/lib/stored-merch-catalog";
 
@@ -52,16 +52,20 @@ function localPublicImageExists(cwd: string, imageUrl: string): boolean {
 
 function buildAlbumsCatalog(cwd: string) {
   const scanned = scanMerchAlbumsFromPublicAlbums(cwd);
-  const seen = new Set(scanned.map((r) => r.id));
+  const seenIds = new Set(scanned.map((r) => r.id));
+  const seenIdentity = new Set(scanned.map((r) => merchAlbumIdentityKey(r)));
   const merged = [...scanned];
   if (scanned.length === 0) {
     for (const row of readCommittedCatalog(cwd)) {
       if (row && typeof row === "object" && "id" in row) {
-        const id = String((row as { id?: unknown }).id ?? "");
-        if (id && !seen.has(id)) {
-          merged.push(row as (typeof scanned)[number]);
-          seen.add(id);
-        }
+        const typed = row as (typeof scanned)[number];
+        const id = String(typed.id ?? "");
+        if (!id || seenIds.has(id)) continue;
+        const identity = merchAlbumIdentityKey(typed);
+        if (seenIdentity.has(identity)) continue;
+        merged.push(typed);
+        seenIds.add(id);
+        seenIdentity.add(identity);
       }
     }
   }
@@ -75,22 +79,26 @@ function buildAlbumsCatalog(cwd: string) {
 export async function GET() {
   try {
     const cwd = process.cwd();
-    let disk = peekScanCache<ReturnType<typeof buildAlbumsCatalog>>("merch-albums-disk-v2");
+    let disk = peekScanCache<ReturnType<typeof buildAlbumsCatalog>>("merch-albums-disk-v4");
     if (!disk) {
       disk = buildAlbumsCatalog(cwd);
-      setScanCache("merch-albums-disk-v2", disk);
+      setScanCache("merch-albums-disk-v4", disk);
     }
-    const seen = new Set(disk.map((row) => row.id));
+    const seenIds = new Set(disk.map((row) => row.id));
+    const seenIdentity = new Set(disk.map((row) => merchAlbumIdentityKey(row)));
     const merged = [...disk];
     for (const row of await loadStoredAlbumCatalogRows()) {
-      if (seen.has(row.id)) continue;
+      if (seenIds.has(row.id)) continue;
+      if (seenIdentity.has(merchAlbumIdentityKey(row))) continue;
       if (isStrayKidsPlaceholderMerchAlbumRow(row.group_name, row.album_title)) continue;
       merged.push(row);
-      seen.add(row.id);
+      seenIds.add(row.id);
+      seenIdentity.add(merchAlbumIdentityKey(row));
     }
     merged.sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
     return NextResponse.json(merged, { headers: { "Cache-Control": "private, no-store" } });
-  } catch {
+  } catch (err) {
+    console.error("[merch-albums-catalog]", err);
     return NextResponse.json([]);
   }
 }
