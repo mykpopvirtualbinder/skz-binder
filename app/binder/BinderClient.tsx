@@ -14204,16 +14204,22 @@ bottom: 8px;
             ...topBtnStyle,
             height: 40,
             boxSizing: "border-box",
-            padding: "0 12px",
-            fontSize: 12,
+            padding: isMobile ? "0 10px" : "0 12px",
+            fontSize: isMobile ? 11 : 12,
             background: "var(--bg-card)",
+            color: "var(--text-main)",
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
-            flex: "0 0 auto",
+            flex: "0 1 auto",
+            maxWidth: isMobile ? "46%" : undefined,
+            whiteSpace: "nowrap",
           }}
         >
-          <Undo2 size={14} /> {isMobile ? "" : t("shelves.back_to_hub")}
+          <Undo2 size={14} style={{ flexShrink: 0 }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+            {isMobile ? t("shelves.back_to_hub_short") : t("shelves.back_to_hub")}
+          </span>
         </button>
         <button
           type="button"
@@ -14223,16 +14229,22 @@ bottom: 8px;
             ...topBtnStyle,
             height: 40,
             boxSizing: "border-box",
-            padding: "0 12px",
-            fontSize: 12,
+            padding: isMobile ? "0 10px" : "0 12px",
+            fontSize: isMobile ? 11 : 12,
             background: "var(--bg-soft)",
+            color: "var(--text-main)",
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
-            flex: "0 0 auto",
+            flex: "0 1 auto",
+            maxWidth: isMobile ? "46%" : undefined,
+            whiteSpace: "nowrap",
           }}
         >
-          <Undo2 size={14} /> {isMobile ? "" : t("shelves.back_to_manage")}
+          <Undo2 size={14} style={{ flexShrink: 0 }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+            {isMobile ? t("shelves.back_to_manage_short") : t("shelves.back_to_manage")}
+          </span>
         </button>
       </div>
     </div>

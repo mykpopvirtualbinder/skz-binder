@@ -404,9 +404,12 @@ export default function ShelfConfigurator({
         role="dialog"
         aria-modal
         aria-label={t("shelves.configure")}
+        data-modal-scroll
+        className="shelf-config-modal-shell"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(720px, 100%)",
+          height: "min(920px, calc(100svh - 16px))",
           maxHeight: "calc(100svh - 16px)",
           borderRadius: 20,
           border: "1px solid var(--color-border)",
@@ -436,7 +439,22 @@ export default function ShelfConfigurator({
           </button>
         </div>
 
-        <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14, overflow: "auto", flex: 1, minHeight: 0 }}>
+        <div
+          className="shelf-config-modal-body"
+          style={{
+            padding: 16,
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+            overflowY: "auto",
+            overflowX: "hidden",
+            flex: 1,
+            minHeight: 0,
+            WebkitOverflowScrolling: "touch",
+            overscrollBehavior: "contain",
+            touchAction: "pan-y",
+          }}
+        >
           <label style={{ display: "flex", flexDirection: "column", gap: 6, fontWeight: 700, fontSize: 13 }}>
             {t("shelves.shelf_name")}
             <input
@@ -447,6 +465,7 @@ export default function ShelfConfigurator({
                 borderRadius: 12,
                 border: "1px solid var(--color-border)",
                 background: "var(--bg-card)",
+                color: "var(--text-main)",
                 fontWeight: 700,
               }}
             />
@@ -459,7 +478,8 @@ export default function ShelfConfigurator({
                 borderRadius: 16,
                 overflow: "auto",
                 border: "1px solid var(--color-border)",
-                maxHeight: "min(38svh, 320px)",
+                maxHeight: "min(28svh, 240px)",
+                WebkitOverflowScrolling: "touch",
               }}
             >
               <ShelfPreview
@@ -1152,8 +1172,11 @@ export default function ShelfConfigurator({
                         display: "flex",
                         flexDirection: "column",
                         gap: 4,
-                        maxHeight: 200,
+                        maxHeight: "min(40svh, 280px)",
                         overflow: "auto",
+                        WebkitOverflowScrolling: "touch",
+                        overscrollBehavior: "contain",
+                        touchAction: "pan-y",
                         border: "1px solid var(--color-border)",
                         borderRadius: 12,
                         padding: 6,
@@ -1230,8 +1253,11 @@ export default function ShelfConfigurator({
                       display: "grid",
                       gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))",
                       gap: 8,
-                      maxHeight: 180,
+                      maxHeight: "min(36svh, 240px)",
                       overflow: "auto",
+                      WebkitOverflowScrolling: "touch",
+                      overscrollBehavior: "contain",
+                      touchAction: "pan-y",
                     }}
                   >
                     {decorsInGroup.map((d) => {
@@ -1590,14 +1616,17 @@ function MiniPanel({
       <div
         role="dialog"
         aria-modal
+        data-modal-scroll
+        className="shelf-config-modal-shell"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(560px, 100%)",
+          height: "min(820px, calc(100svh - 24px))",
           maxHeight: "calc(100svh - 24px)",
           borderRadius: 18,
           border: "1px solid var(--color-border)",
           background: "var(--bg-main)",
-          boxShadow: "0 20px 48px rgba(0,0,0,0.35)",
+          boxShadow: "0 20px 48px color-mix(in srgb, var(--text-main) 28%, transparent)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -1615,12 +1644,26 @@ function MiniPanel({
             flexShrink: 0,
           }}
         >
-          <strong style={{ fontSize: 15 }}>{title}</strong>
+          <strong style={{ fontSize: 15, color: "var(--text-main)" }}>{title}</strong>
           <button type="button" data-kbd="cancel" onClick={onClose} style={closeBtnStyle} aria-label={t("common.close")}>
             <X size={16} strokeWidth={2.5} />
           </button>
         </div>
-        <div style={{ padding: 14, overflow: "auto", flex: 1, minHeight: 0, WebkitOverflowScrolling: "touch" }}>{children}</div>
+        <div
+          className="shelf-config-modal-body"
+          style={{
+            padding: 14,
+            overflowY: "auto",
+            overflowX: "hidden",
+            flex: 1,
+            minHeight: 0,
+            WebkitOverflowScrolling: "touch",
+            overscrollBehavior: "contain",
+            touchAction: "pan-y",
+          }}
+        >
+          {children}
+        </div>
         <div
           style={{
             padding: "10px 14px 14px",
@@ -1782,6 +1825,7 @@ const inputStyle: React.CSSProperties = {
   borderRadius: 10,
   border: "1px solid var(--color-border)",
   background: "var(--bg-card)",
+  color: "var(--text-main)",
   fontWeight: 700,
   fontSize: 13,
 };
@@ -1801,6 +1845,7 @@ const closeBtnStyle: React.CSSProperties = {
   borderRadius: 12,
   border: "1px solid var(--color-border)",
   background: "var(--bg-card)",
+  color: "var(--text-main)",
   cursor: "pointer",
   display: "inline-flex",
   alignItems: "center",

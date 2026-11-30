@@ -174,9 +174,9 @@ export default function ShelfPreview({
           width: 28px;
           height: 36px;
           border-radius: 7px;
-          border: 1.5px dashed rgba(255,255,255,0.55);
-          background: rgba(0,0,0,0.22);
-          color: rgba(255,255,255,0.9);
+          border: 1.5px dashed color-mix(in srgb, var(--text-main) 55%, transparent);
+          background: color-mix(in srgb, var(--bg-card) 55%, transparent);
+          color: var(--text-main);
           font-size: 18px;
           font-weight: 800;
           line-height: 1;
@@ -194,8 +194,8 @@ export default function ShelfPreview({
             opacity: 1;
             transform: translateY(0) scale(1);
             border-color: var(--color-primary);
-            background: color-mix(in srgb, var(--color-primary) 28%, rgba(0,0,0,0.35));
-            color: #111;
+            background: color-mix(in srgb, var(--color-primary) 35%, var(--bg-card));
+            color: var(--text-main);
           }
         }
         @media (hover: none) {
@@ -221,9 +221,9 @@ export default function ShelfPreview({
           gap: 4px;
           padding: 3px;
           border-radius: 999px;
-          background: rgba(18, 18, 18, 0.92);
-          border: 1px solid rgba(255,255,255,0.2);
-          box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+          background: color-mix(in srgb, var(--bg-card) 88%, var(--text-main));
+          border: 1px solid var(--color-border);
+          box-shadow: 0 8px 18px var(--shadow-card);
           z-index: 30;
           transition: opacity 140ms ease, transform 140ms ease;
           white-space: nowrap;
@@ -232,18 +232,19 @@ export default function ShelfPreview({
           width: 28px;
           height: 28px;
           border-radius: 999px;
-          border: none;
+          border: 1px solid var(--color-border);
           display: inline-flex;
           align-items: center;
           justify-content: center;
           cursor: pointer;
-          background: rgba(255,255,255,0.1);
-          color: #fff;
+          background: var(--bg-soft);
+          color: var(--text-main);
           padding: 0;
         }
         .mkb-shelf-item-action:hover {
           background: var(--color-primary);
-          color: #111;
+          color: var(--text-main);
+          border-color: var(--color-primary);
         }
       `}</style>
 

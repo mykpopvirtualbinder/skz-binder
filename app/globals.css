@@ -3544,3 +3544,26 @@ html.intro-active body {
     aspect-ratio: 2 / 3 !important;
   }
 }
+
+/* Mis estanterías: modales con scroll táctil en móvil */
+.shelf-config-modal-shell {
+  overscroll-behavior: contain;
+}
+.shelf-config-modal-body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+@media (max-width: 768px) {
+  .shelf-config-modal-shell {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100svh - 16px) !important;
+    max-height: calc(100svh - 16px) !important;
+    border-radius: 16px !important;
+  }
+  .shelf-config-modal-body {
+    overflow-y: auto !important;
+    min-height: 0 !important;
+  }
+}
