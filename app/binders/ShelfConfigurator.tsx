@@ -387,16 +387,17 @@ export default function ShelfConfigurator({
   return (
     <div
       role="presentation"
+      className="shelf-config-modal-overlay"
       onClick={onClose}
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 80,
+        zIndex: 1400,
         background: "color-mix(in srgb, var(--text-main) 35%, transparent)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "max(8px, env(safe-area-inset-top, 0px)) 12px max(8px, env(safe-area-inset-bottom, 0px))",
+        padding: "max(10px, env(safe-area-inset-top, 0px)) 12px max(10px, env(safe-area-inset-bottom, 0px))",
         boxSizing: "border-box",
       }}
     >
@@ -409,8 +410,7 @@ export default function ShelfConfigurator({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(720px, 100%)",
-          height: "min(920px, calc(100svh - 16px))",
-          maxHeight: "calc(100svh - 16px)",
+          maxHeight: "min(920px, calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
           borderRadius: 20,
           border: "1px solid var(--color-border)",
           background: "var(--bg-main)",
@@ -1600,16 +1600,17 @@ function MiniPanel({
   return (
     <div
       role="presentation"
+      className="shelf-config-modal-overlay"
       onClick={onClose}
       style={{
         position: "fixed",
         inset: 0,
-        zIndex: 90,
+        zIndex: 1450,
         background: "color-mix(in srgb, var(--text-main) 40%, transparent)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "max(8px, env(safe-area-inset-top, 0px)) 12px max(8px, env(safe-area-inset-bottom, 0px))",
+        padding: "max(10px, env(safe-area-inset-top, 0px)) 12px max(10px, env(safe-area-inset-bottom, 0px))",
         boxSizing: "border-box",
       }}
     >
@@ -1621,8 +1622,7 @@ function MiniPanel({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(560px, 100%)",
-          height: "min(820px, calc(100svh - 24px))",
-          maxHeight: "calc(100svh - 24px)",
+          maxHeight: "min(820px, calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)))",
           borderRadius: 18,
           border: "1px solid var(--color-border)",
           background: "var(--bg-main)",

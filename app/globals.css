@@ -3545,7 +3545,10 @@ html.intro-active body {
   }
 }
 
-/* Mis estanterías: modales con scroll táctil en móvil */
+/* Mis estanterías: por encima del header (1100) y la tab bar (1260) */
+.shelf-config-modal-overlay {
+  z-index: 1400 !important;
+}
 .shelf-config-modal-shell {
   overscroll-behavior: contain;
 }
@@ -3555,15 +3558,27 @@ html.intro-active body {
   touch-action: pan-y;
 }
 @media (max-width: 768px) {
+  .shelf-config-modal-overlay {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
   .shelf-config-modal-shell {
-    width: calc(100vw - 16px) !important;
-    max-width: calc(100vw - 16px) !important;
-    height: calc(100svh - 16px) !important;
-    max-height: calc(100svh - 16px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 0 !important;
     border-radius: 16px !important;
+    margin: 0 !important;
   }
   .shelf-config-modal-body {
     overflow-y: auto !important;
     min-height: 0 !important;
+    flex: 1 1 auto !important;
   }
 }
