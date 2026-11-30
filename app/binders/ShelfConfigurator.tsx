@@ -29,6 +29,7 @@ import {
   memberMedalGroupLogo,
   memberMedalLabel,
   resolveLightPaint,
+  slotsItemIds,
   type ShelfBoardFont,
   type ShelfBoardLabelSize,
   type ShelfBoardPattern,
@@ -192,6 +193,17 @@ export default function ShelfConfigurator({
     };
   }, [open]);
 
+  const placedItemIds = useMemo(() => new Set(slotsItemIds(layout.slots)), [layout.slots]);
+  const focusItemId =
+    slotFocus != null && layout.slots[slotFocus]?.kind === "item"
+      ? layout.slots[slotFocus]!.itemId
+      : null;
+  /** No duplicar: ocultar ya colocados, salvo el del hueco enfocado. */
+  const placeableItems = useMemo(
+    () => availableItems.filter((it) => !placedItemIds.has(it.id) || it.id === focusItemId),
+    [availableItems, placedItemIds, focusItemId],
+  );
+
   if (!open) return null;
 
   const assetForDecor = (id: ShelfDecorFamily, skzooOverride?: string | null): string | null => {
@@ -256,8 +268,13 @@ export default function ShelfConfigurator({
       const slots = [...prev.slots];
       while (slots.length < SHELF_SLOT_COUNT) slots.push(null);
       if (mode.mode === "erase") slots[index] = null;
-      else if (mode.mode === "item") slots[index] = { kind: "item", itemId: mode.itemId };
-      else
+      else if (mode.mode === "item") {
+        slots[index] = {
+          kind: "item",
+          itemId: mode.itemId,
+          face: prev.faceMode === "spine" ? "spine" : "front",
+        };
+      } else
         slots[index] = {
           kind: "decor",
           decorId: mode.decorId,
@@ -273,6 +290,29 @@ export default function ShelfConfigurator({
     if (slotFocus == null) return;
     paintSlotWith(slotFocus, mode);
   };
+
+  /** Gira solo el binder/álbum del hueco (frente ↔ canto), sin tocar el resto. */
+  const setFocusedItemFace = (mode: ShelfFaceMode) => {
+    if (slotFocus == null) return;
+    setLayout((prev) => {
+      const slots = [...prev.slots];
+      while (slots.length < SHELF_SLOT_COUNT) slots.push(null);
+      const cur = slots[slotFocus];
+      if (!cur || cur.kind !== "item") return prev;
+      slots[slotFocus] = { kind: "item", itemId: cur.itemId, face: mode };
+      return { ...prev, slots };
+    });
+  };
+
+  const focusedSlot = slotFocus != null ? layout.slots[slotFocus] ?? null : null;
+  const focusedItemFace: ShelfFaceMode | null =
+    focusedSlot?.kind === "item"
+      ? focusedSlot.face === "spine" || focusedSlot.face === "front"
+        ? focusedSlot.face
+        : layout.faceMode === "spine"
+          ? "spine"
+          : "front"
+      : null;
 
   const selectDecor = (decorId: ShelfDecorFamily, color: ShelfDecorColor, asset: string | null) => {
     const next: PaintMode = { mode: "decor", decorId, color, asset };
@@ -302,6 +342,7 @@ export default function ShelfConfigurator({
   const fillAuto = () => {
     const slots = emptyShelfSlots();
     let i = 0;
+    const face: ShelfFaceMode = layout.faceMode === "spine" ? "spine" : "front";
     for (const it of availableItems) {
       if (i >= SHELF_SLOT_COUNT) break;
       if (i === 3 || i === 9 || i === 15) {
@@ -310,7 +351,7 @@ export default function ShelfConfigurator({
         slots[i++] = { kind: "decor", decorId: d.id, color: (i % 4) as ShelfDecorColor, asset };
       }
       if (i >= SHELF_SLOT_COUNT) break;
-      slots[i++] = { kind: "item", itemId: it.id };
+      slots[i++] = { kind: "item", itemId: it.id, face };
     }
     setLayout((p) => ({ ...p, slots }));
   };
@@ -561,19 +602,44 @@ export default function ShelfConfigurator({
         >
           {mini === "face" ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", gap: 8 }}>
-                {(["front", "spine"] as ShelfFaceMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setLayout((p) => ({ ...p, faceMode: mode }))}
-                    style={{ ...chipStyle(layout.faceMode === mode), flex: 1 }}
-                  >
-                    {mode === "front" ? t("shelves.face_front") : t("shelves.face_spine")}
-                  </button>
-                ))}
-              </div>
-              {layout.faceMode === "spine" ? (
+              {focusedItemFace != null ? (
+                <>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>
+                    {shelfKind === "albums" ? t("shelves.face_item_hint_albums") : t("shelves.face_item_hint_binders")}
+                  </p>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {(["front", "spine"] as ShelfFaceMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setFocusedItemFace(mode)}
+                        style={{ ...chipStyle(focusedItemFace === mode), flex: 1 }}
+                      >
+                        {mode === "front" ? t("shelves.face_front") : t("shelves.face_spine")}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>
+                    {t("shelves.face_default_hint")}
+                  </p>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {(["front", "spine"] as ShelfFaceMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setLayout((p) => ({ ...p, faceMode: mode }))}
+                        style={{ ...chipStyle(layout.faceMode === mode), flex: 1 }}
+                      >
+                        {mode === "front" ? t("shelves.face_front") : t("shelves.face_spine")}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {layout.faceMode === "spine" || focusedItemFace === "spine" ? (
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 8 }}>{t("shelves.content_align")}</div>
                   <p style={{ margin: "0 0 8px", fontSize: 12, color: "var(--text-muted)", fontWeight: 600 }}>
@@ -1016,6 +1082,29 @@ export default function ShelfConfigurator({
                 ))}
               </div>
 
+              {mini !== "decor" && focusedItemFace != null ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ fontWeight: 800, fontSize: 13 }}>
+                    {shelfKind === "albums" ? t("shelves.face_item_albums") : t("shelves.face_item_binders")}
+                  </div>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>
+                    {shelfKind === "albums" ? t("shelves.face_item_hint_albums") : t("shelves.face_item_hint_binders")}
+                  </p>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {(["front", "spine"] as ShelfFaceMode[]).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setFocusedItemFace(mode)}
+                        style={{ ...chipStyle(focusedItemFace === mode), flex: 1 }}
+                      >
+                        {mode === "front" ? t("shelves.face_front") : t("shelves.face_spine")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               <div style={{ fontWeight: 800, fontSize: 13 }}>{t("shelves.slots_pick_title")}</div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {(mini === "decor"
@@ -1053,6 +1142,8 @@ export default function ShelfConfigurator({
               {mini !== "decor" && slotTab === "item" ? (
                 availableItems.length === 0 ? (
                   <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("shelves.empty")}</span>
+                ) : placeableItems.length === 0 ? (
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("shelves.all_placed")}</span>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     <span style={{ fontWeight: 700, fontSize: 13 }}>{paintItemLabel}</span>
@@ -1069,7 +1160,7 @@ export default function ShelfConfigurator({
                         background: "var(--bg-card)",
                       }}
                     >
-                      {availableItems.map((it) => {
+                      {placeableItems.map((it) => {
                         const on = paint.mode === "item" && paint.itemId === it.id;
                         return (
                           <button

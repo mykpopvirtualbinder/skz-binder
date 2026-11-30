@@ -1,7 +1,18 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { BookMarked, ChevronLeft, ChevronRight, Disc3, Loader2, Plus, Settings2, Trash2 } from "lucide-react";
+import { useEffect, useId, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import {
+  BookMarked,
+  ChevronLeft,
+  ChevronRight,
+  Disc3,
+  ExternalLink,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Settings2,
+  Trash2,
+} from "lucide-react";
 import {
   SHELF_BOARD_FONTS,
   SHELF_BOARD_LABEL_SIZES,
@@ -11,6 +22,7 @@ import {
   SHELF_LIGHTS,
   SHELF_ROWS,
   SHELF_SLOT_COUNT,
+  SHELF_FRONT_TOME_PX,
   SHELF_SPINE_DECOR_PX,
   SHELF_SPINE_TOME_PX,
   backdropStyle,
@@ -18,6 +30,7 @@ import {
   countFilledInRow,
   packSlotsPerRow,
   resolveLightPaint,
+  slotItemFace,
   spineRowContentWidthPx,
   type ShelfBoardFont,
   type ShelfBoardLabelSize,
@@ -26,6 +39,7 @@ import {
   type ShelfBoardThickness,
   type ShelfContentAlign,
   type ShelfEditPart,
+  type ShelfFaceMode,
   type ShelfLayout,
   type ShelfLightMeta,
   type ShelfLightPlacement,
@@ -53,6 +67,8 @@ type Props = {
   onOpen: () => void;
   /** Open a specific binder or album from a shelf slot. */
   onItemOpen?: (itemId: string) => void;
+  /** Toggle front/spine for one placed binder/album (hub hover). */
+  onItemRotate?: (itemId: string) => void;
   onConfigure: () => void;
   configureLabel: string;
   /** Añadir otra estantería de este tipo (junto a Configurar). */
@@ -83,6 +99,7 @@ export default function ShelfPreview({
   onNext,
   onOpen,
   onItemOpen,
+  onItemRotate,
   onConfigure,
   configureLabel,
   onAddShelf,
@@ -104,11 +121,18 @@ export default function ShelfPreview({
   const lightPaint = resolveLightPaint(layout);
   const light = lightPaint.meta;
   const placement = layout.lightPlacement === "bottom" ? "bottom" : "top";
-  const spine = layout.faceMode === "spine";
+  const shelfFace: ShelfFaceMode = layout.faceMode === "spine" ? "spine" : "front";
   const itemMap = new Map(items.map((it) => [it.id, it]));
+  /** Tras girar, no remostrar acciones hasta mouseleave (sobrevive remount del ítem). */
+  const rotateHoverLockRef = useRef<Set<string>>(new Set());
   let slots = resolveDisplaySlots(layout.slots, items);
-  if (spine) slots = packSlotsPerRow(slots);
-  const stageMinH = compact ? (spine ? 220 : 260) : spine ? 340 : 400;
+  const anyFrontOrDecor = slots.some(
+    (s) => s?.kind === "decor" || (s?.kind === "item" && slotItemFace(s, shelfFace) === "front"),
+  );
+  /** Empaquetar solo si todo es canto (sin frente mezclado). */
+  const packSpine = shelfFace === "spine" && !anyFrontOrDecor;
+  if (packSpine) slots = packSlotsPerRow(slots);
+  const stageMinH = compact ? (packSpine ? 220 : 260) : packSpine ? 340 : 400;
 
   return (
     <div
@@ -135,6 +159,91 @@ export default function ShelfPreview({
         @keyframes mkbShelfGlow {
           0%, 100% { opacity: 0.85; }
           50% { opacity: 1; }
+        }
+        .mkb-shelf-add-hit {
+          width: 100%;
+          height: 100%;
+          min-height: 48px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding-bottom: 4px;
+          box-sizing: border-box;
+        }
+        .mkb-shelf-add-plus {
+          width: 28px;
+          height: 36px;
+          border-radius: 7px;
+          border: 1.5px dashed rgba(255,255,255,0.55);
+          background: rgba(0,0,0,0.22);
+          color: rgba(255,255,255,0.9);
+          font-size: 18px;
+          font-weight: 800;
+          line-height: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0;
+          transform: translateY(4px) scale(0.92);
+          transition: opacity 140ms ease, transform 140ms ease, border-color 140ms ease, background 140ms ease;
+          pointer-events: none;
+        }
+        @media (hover: hover) {
+          .mkb-shelf-slot-empty:hover .mkb-shelf-add-plus,
+          .mkb-shelf-slot-empty:focus-visible .mkb-shelf-add-plus {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            border-color: var(--color-primary);
+            background: color-mix(in srgb, var(--color-primary) 28%, rgba(0,0,0,0.35));
+            color: #111;
+          }
+        }
+        @media (hover: none) {
+          .mkb-shelf-slot-empty:focus-visible .mkb-shelf-add-plus,
+          .mkb-shelf-slot-empty[data-active="1"] .mkb-shelf-add-plus {
+            opacity: 0.85;
+            transform: none;
+          }
+        }
+        .mkb-shelf-item-hit {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+        }
+        .mkb-shelf-item-actions {
+          position: absolute;
+          left: 50%;
+          top: 46%;
+          display: flex;
+          gap: 4px;
+          padding: 3px;
+          border-radius: 999px;
+          background: rgba(18, 18, 18, 0.92);
+          border: 1px solid rgba(255,255,255,0.2);
+          box-shadow: 0 8px 18px rgba(0,0,0,0.4);
+          z-index: 30;
+          transition: opacity 140ms ease, transform 140ms ease;
+          white-space: nowrap;
+        }
+        .mkb-shelf-item-action {
+          width: 28px;
+          height: 28px;
+          border-radius: 999px;
+          border: none;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          background: rgba(255,255,255,0.1);
+          color: #fff;
+          padding: 0;
+        }
+        .mkb-shelf-item-action:hover {
+          background: var(--color-primary);
+          color: #111;
         }
       `}</style>
 
@@ -319,9 +428,11 @@ export default function ShelfPreview({
               const rowSlotLists = Array.from({ length: SHELF_ROWS }, (_, row) =>
                 slots.slice(row * SHELF_COLS, row * SHELF_COLS + SHELF_COLS),
               );
-              const uniformBoardPx = spine
-                ? Math.max(72, ...rowSlotLists.map((rs) => spineRowContentWidthPx(rs)))
-                : undefined;
+              const uniformBoardPx = packSpine
+                ? Math.max(72, ...rowSlotLists.map((rs) => spineRowContentWidthPx(rs, shelfFace)))
+                : anyFrontOrDecor && shelfFace === "spine"
+                  ? Math.max(72, ...rowSlotLists.map((rs) => spineRowContentWidthPx(rs, shelfFace)))
+                  : undefined;
               const contentAlign: ShelfContentAlign = layout.contentAlign || "center";
               return rowSlotLists.map((rowSlots, row) => {
                 const filled = countFilledInRow(slots, row);
@@ -331,7 +442,8 @@ export default function ShelfPreview({
                     row={row}
                     slots={rowSlots}
                     itemMap={itemMap}
-                    spine={spine}
+                    shelfFace={shelfFace}
+                    packSpine={packSpine}
                     finish={finish}
                     light={light}
                     bulbColor={lightPaint.bulb}
@@ -351,6 +463,8 @@ export default function ShelfPreview({
                     uniformBoardPx={uniformBoardPx}
                     contentAlign={contentAlign}
                     onItemOpen={onItemOpen}
+                    onItemRotate={onItemRotate}
+                    rotateHoverLockRef={rotateHoverLockRef}
                     editMode={editMode}
                     onEditPart={onEditPart}
                     compact={compact}
@@ -399,12 +513,121 @@ function resolveDisplaySlots(
   return out;
 }
 
+function ShelfItemHoverActions({
+  itemId,
+  title,
+  onItemOpen,
+  onItemRotate,
+  rotateHoverLockRef,
+  rotateLabel,
+  openLabel,
+  children,
+}: {
+  itemId: string;
+  title: string;
+  onItemOpen?: (itemId: string) => void;
+  onItemRotate?: (itemId: string) => void;
+  rotateHoverLockRef: MutableRefObject<Set<string>>;
+  rotateLabel: string;
+  openLabel: string;
+  children: ReactNode;
+}) {
+  /** Visible solo por hover; un clic en girar lo apaga hasta salir y volver a entrar. */
+  const [showActions, setShowActions] = useState(false);
+
+  return (
+    <div
+      className="mkb-shelf-item-hit"
+      onMouseEnter={() => {
+        if (rotateHoverLockRef.current.has(itemId)) return;
+        setShowActions(true);
+      }}
+      onMouseLeave={() => {
+        rotateHoverLockRef.current.delete(itemId);
+        setShowActions(false);
+      }}
+    >
+      <button
+        type="button"
+        title={title}
+        tabIndex={onItemOpen ? 0 : -1}
+        onClick={(e) => {
+          e.stopPropagation();
+          onItemOpen?.(itemId);
+        }}
+        style={{
+          all: "unset",
+          cursor: onItemOpen ? "pointer" : "default",
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "center",
+          width: "100%",
+          height: "100%",
+        }}
+      >
+        {children}
+      </button>
+      <div
+        className="mkb-shelf-item-actions"
+        role="group"
+        aria-label={title}
+        aria-hidden={!showActions}
+        style={{
+          opacity: showActions ? 1 : 0,
+          pointerEvents: showActions ? "auto" : "none",
+          transform: showActions ? "translate(-50%, -50%) scale(1)" : "translate(-50%, -40%) scale(0.92)",
+        }}
+      >
+        {onItemRotate ? (
+          <button
+            type="button"
+            className="mkb-shelf-item-action"
+            title={rotateLabel}
+            aria-label={rotateLabel}
+            tabIndex={-1}
+            onMouseDown={(e) => {
+              // Evita que el botón retenga foco y que el hover “se quede pegado”.
+              e.preventDefault();
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              rotateHoverLockRef.current.add(itemId);
+              setShowActions(false);
+              e.currentTarget.blur();
+              onItemRotate(itemId);
+            }}
+          >
+            <RotateCcw size={14} strokeWidth={2.4} />
+          </button>
+        ) : null}
+        {onItemOpen ? (
+          <button
+            type="button"
+            className="mkb-shelf-item-action"
+            title={openLabel}
+            aria-label={openLabel}
+            tabIndex={-1}
+            onClick={(e) => {
+              e.stopPropagation();
+              onItemOpen(itemId);
+            }}
+          >
+            <ExternalLink size={14} strokeWidth={2.4} />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 
 function ShelfBoard({
   row,
   slots,
   itemMap,
-  spine,
+  shelfFace,
+  packSpine,
   finish,
   light,
   bulbColor,
@@ -424,6 +647,8 @@ function ShelfBoard({
   uniformBoardPx,
   contentAlign,
   onItemOpen,
+  onItemRotate,
+  rotateHoverLockRef,
   editMode,
   onEditPart,
   compact,
@@ -432,7 +657,8 @@ function ShelfBoard({
   row: number;
   slots: Array<ShelfSlot | null>;
   itemMap: Map<string, ShelfPreviewItem>;
-  spine: boolean;
+  shelfFace: ShelfFaceMode;
+  packSpine: boolean;
   finish: { wood: string; edge: string; grain: string };
   light: ShelfLightMeta;
   bulbColor: string;
@@ -453,24 +679,27 @@ function ShelfBoard({
   uniformBoardPx?: number;
   contentAlign: ShelfContentAlign;
   onItemOpen?: (itemId: string) => void;
+  onItemRotate?: (itemId: string) => void;
+  rotateHoverLockRef: MutableRefObject<Set<string>>;
   editMode?: boolean;
   onEditPart?: (part: ShelfEditPart) => void;
   compact?: boolean;
   t: (k: string) => string;
 }) {
-  const visible: ShelfSlot[] = spine ? slots.filter((s): s is ShelfSlot => s != null) : [];
-  const n = spine ? Math.max(1, filledCount) : SHELF_COLS;
+  const n = Math.max(1, filledCount || SHELF_COLS);
   const spineUnitPx = SHELF_SPINE_TOME_PX;
+  const frontUnitPx = SHELF_FRONT_TOME_PX;
   /** Decor keeps front footprint even in spine mode. */
   const decorUnitPx = SHELF_SPINE_DECOR_PX;
-  const boardWidthRaw = spine ? uniformBoardPx ?? spineRowContentWidthPx(slots) : undefined;
-  const boardWidth = spine ? `min(100%, ${boardWidthRaw}px)` : "100%";
+  const packedLayout = packSpine || (shelfFace === "spine" && Boolean(uniformBoardPx));
+  const boardWidthRaw = packedLayout ? uniformBoardPx ?? spineRowContentWidthPx(slots, shelfFace) : undefined;
+  const boardWidth = packedLayout ? `min(100%, ${boardWidthRaw}px)` : "100%";
   const slotMinH = compact ? 64 : 78;
   const slotCellH = compact ? 62 : 74;
+  const spine = shelfFace === "spine";
   /** Grosor solo en la tabla inferior; no reduce el hueco de ítems. */
   const woodHBase = SHELF_BOARD_THICKNESS_PX[boardThickness] || 14;
-  const woodH =
-    boardLabel || (editMode && onEditPart) ? Math.max(woodHBase, 12) : woodHBase;
+  const woodH = boardLabel ? Math.max(woodHBase, 12) : woodHBase;
   const woodRadius = boardShape === "rounded" ? Math.min(14, Math.round(woodH / 2) + 2) : 2;
   const woodBase = boardColor || finish.wood;
   const woodEdge = boardColor
@@ -525,8 +754,8 @@ function ShelfBoard({
           display: "flex",
           flexDirection: "row",
           alignItems: "flex-end",
-          justifyContent: spine ? alignJustify : "space-between",
-          gap: spine ? 1 : 6,
+          justifyContent: packedLayout ? alignJustify : "space-between",
+          gap: packedLayout ? 1 : 6,
           minHeight: slotMinH,
           padding: `${topClearance}px 6px ${bottomClearance}px`,
           position: "relative",
@@ -536,16 +765,36 @@ function ShelfBoard({
         }}
       >
         {slots.map((slot, col) => {
-          if (spine && !slot && !editMode) return null;
+          if (packSpine && !slot && !editMode) return null;
           const globalIndex = row * SHELF_COLS + col;
           const itemId = slot?.kind === "item" ? slot.itemId : null;
           const isDecor = slot?.kind === "decor";
+          const isEmpty = !slot;
+          const itemAsSpine = slot?.kind === "item" ? slotItemFace(slot, shelfFace) === "spine" : false;
           const openItem = Boolean(itemId && onItemOpen);
           // If onItemOpen is set (hub), items navigate; empty/decor open edit. In configurator (no onItemOpen) all slots edit.
           const editAesthetic = Boolean(editMode && onEditPart && !openItem);
-          const cellW = spine ? (isDecor ? decorUnitPx : spineUnitPx) : undefined;
-          const inner = !slot ? (
-            <div style={{ width: "70%", height: 2, opacity: 0.12, background: "#fff", borderRadius: 2 }} />
+          const canQuickAdd = Boolean(editMode && onEditPart && isEmpty);
+          const addSlotPx = 34;
+          const cellW = isDecor
+            ? packedLayout
+              ? decorUnitPx
+              : undefined
+            : itemAsSpine
+              ? spineUnitPx
+              : canQuickAdd && packedLayout
+                ? addSlotPx
+                : packedLayout
+                  ? frontUnitPx
+                  : undefined;
+          const inner = isEmpty ? (
+            canQuickAdd ? (
+              <div className="mkb-shelf-add-hit" aria-hidden>
+                <span className="mkb-shelf-add-plus">+</span>
+              </div>
+            ) : (
+              <div style={{ width: "70%", height: 2, opacity: 0.12, background: "#fff", borderRadius: 2 }} />
+            )
           ) : slot.kind === "decor" ? (
             <ShelfDecorFigurine
               decorId={slot.decorId}
@@ -554,7 +803,12 @@ function ShelfBoard({
               title={t(`shelves.decor_${slot.decorId}`)}
             />
           ) : (
-            <Tome3D item={itemMap.get(slot.itemId)} spine={spine} fallbackId={slot.itemId} packedCount={n} />
+            <Tome3D
+              item={itemMap.get(slot.itemId)}
+              spine={itemAsSpine}
+              fallbackId={slot.itemId}
+              packedCount={n}
+            />
           );
 
           const handleSlotClick = (e: React.MouseEvent) => {
@@ -566,8 +820,11 @@ function ShelfBoard({
           return (
             <div
               key={col}
+              className={canQuickAdd ? "mkb-shelf-slot-empty" : undefined}
               role={editAesthetic ? "button" : undefined}
               tabIndex={editAesthetic ? 0 : undefined}
+              aria-label={canQuickAdd ? t("shelves.add_slot_hover") : undefined}
+              title={canQuickAdd ? t("shelves.add_slot_hover") : undefined}
               onClick={editAesthetic ? handleSlotClick : undefined}
               onKeyDown={
                 editAesthetic
@@ -582,34 +839,26 @@ function ShelfBoard({
               style={{
                 height: slotCellH,
                 width: cellW,
-                flex: spine ? "0 0 auto" : "1 1 0",
+                flex: cellW != null ? "0 0 auto" : "1 1 0",
                 display: "flex",
                 alignItems: "flex-end",
                 justifyContent: "center",
-                minWidth: spine ? (isDecor ? 48 : 11) : 0,
+                minWidth: itemAsSpine ? 11 : canQuickAdd ? 28 : isDecor && packedLayout ? 48 : 0,
                 cursor: editAesthetic ? "pointer" : undefined,
               }}
             >
-              {openItem && itemId ? (
-                <button
-                  type="button"
+              {itemId && (onItemOpen || onItemRotate) ? (
+                <ShelfItemHoverActions
+                  itemId={itemId}
                   title={itemMap.get(itemId)?.title || itemId}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onItemOpen?.(itemId);
-                  }}
-                  style={{
-                    all: "unset",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "flex-end",
-                    justifyContent: "center",
-                    width: "100%",
-                    height: "100%",
-                  }}
+                  onItemOpen={onItemOpen}
+                  onItemRotate={onItemRotate}
+                  rotateHoverLockRef={rotateHoverLockRef}
+                  rotateLabel={t("shelves.hover_rotate")}
+                  openLabel={t("shelves.hover_open")}
                 >
                   {inner}
-                </button>
+                </ShelfItemHoverActions>
               ) : (
                 inner
               )}
@@ -666,9 +915,9 @@ function ShelfBoard({
           overflow: "hidden",
         }}
       >
-        {boardLabel || (editMode && onEditPart) ? (
+        {boardLabel ? (
           <BoardLabelButton
-            text={boardLabel || (editMode ? "···" : "")}
+            text={boardLabel}
             fill={fillLabel}
             color={boardLabelColor}
             fontFamily={labelFont}

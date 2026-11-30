@@ -62,8 +62,13 @@ export const SHELF_COLS = 5;
 export const SHELF_SLOT_COUNT = SHELF_ROWS * SHELF_COLS;
 
 export type ShelfSlot =
-  | { kind: "item"; itemId: string }
+  | { kind: "item"; itemId: string; face?: ShelfFaceMode }
   | { kind: "decor"; decorId: ShelfDecorFamily; color: ShelfDecorColor; asset?: string | null };
+
+/** Cara de un ítem: propia o la de la estantería. */
+export function slotItemFace(slot: Extract<ShelfSlot, { kind: "item" }>, shelfFace: ShelfFaceMode): ShelfFaceMode {
+  return slot.face === "spine" || slot.face === "front" ? slot.face : shelfFace;
+}
 
 export type ShelfLightPlacement = "top" | "bottom";
 
@@ -298,12 +303,20 @@ export const SHELF_SPINE_TOME_PX = 13;
 /** Ancho de hueco decor en canto (logo/medalla a altura de binder). */
 export const SHELF_SPINE_DECOR_PX = 72;
 
-/** Ancho de contenido de una fila en vista canto (px). */
-export function spineRowContentWidthPx(rowSlots: Array<ShelfSlot | null>): number {
+/** Ancho de un binder/álbum de frente en fila mixta (px). */
+export const SHELF_FRONT_TOME_PX = 58;
+
+/** Ancho de contenido de una fila (px), respetando lomo/frente por ítem. */
+export function spineRowContentWidthPx(
+  rowSlots: Array<ShelfSlot | null>,
+  shelfFace: ShelfFaceMode = "spine",
+): number {
   const visible = rowSlots.filter((s): s is ShelfSlot => s != null);
   let px = 8;
   for (const s of visible) {
-    px += s.kind === "decor" ? SHELF_SPINE_DECOR_PX : SHELF_SPINE_TOME_PX;
+    if (s.kind === "decor") px += SHELF_SPINE_DECOR_PX;
+    else if (slotItemFace(s, shelfFace) === "front") px += SHELF_FRONT_TOME_PX;
+    else px += SHELF_SPINE_TOME_PX;
     px += 2;
   }
   return Math.max(72, px + 16);
@@ -726,7 +739,8 @@ export function normalizeShelfLayout(raw: unknown): ShelfLayout {
       }
       const rec = s as Record<string, unknown>;
       if (rec.kind === "item" && rec.itemId) {
-        slots[i] = { kind: "item", itemId: String(rec.itemId) };
+        const face = rec.face === "spine" || rec.face === "front" ? rec.face : undefined;
+        slots[i] = { kind: "item", itemId: String(rec.itemId), ...(face ? { face } : {}) };
       } else if (rec.kind === "decor" && isDecorFamily(rec.decorId)) {
         const asset =
           typeof rec.asset === "string" && rec.asset.trim() ? rec.asset.trim() : null;

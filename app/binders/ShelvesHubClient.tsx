@@ -10,7 +10,10 @@ import { hasComplimentaryAccess } from "@/lib/equipo-vip";
 import { canCreateShelf, resolveShelfQuota } from "@/lib/shelf-quotas";
 import {
   defaultShelfTitle,
+  SHELF_SLOT_COUNT,
+  slotItemFace,
   type ShelfEditPart,
+  type ShelfFaceMode,
   type ShelfKind,
   type ShelfLayout,
   type UserShelfRow,
@@ -291,6 +294,23 @@ export default function ShelvesHubClient() {
     }
   };
 
+  const rotateShelfItem = async (shelf: UserShelfRow, itemId: string) => {
+    if (!userId) return;
+    const slots = [...(shelf.layout.slots || [])];
+    while (slots.length < SHELF_SLOT_COUNT) slots.push(null);
+    const idx = slots.findIndex((s) => s?.kind === "item" && s.itemId === itemId);
+    if (idx < 0) return;
+    const cur = slots[idx]!;
+    if (cur.kind !== "item") return;
+    const shelfFace: ShelfFaceMode = shelf.layout.faceMode === "spine" ? "spine" : "front";
+    const current = slotItemFace(cur, shelfFace);
+    const next: ShelfFaceMode = current === "spine" ? "front" : "spine";
+    slots[idx] = { kind: "item", itemId: cur.itemId, face: next };
+    const layout: ShelfLayout = { ...shelf.layout, slots };
+    setShelves((prev) => prev.map((s) => (s.id === shelf.id ? { ...s, layout } : s)));
+    await updateShelfLayout(shelf.id, layout, shelf.title, userId);
+  };
+
   const pageLabel = (idx: number, total: number) =>
     total <= 0 ? "0 / 0" : t("shelves.page_of").replace("{n}", String(idx + 1)).replace("{total}", String(total));
 
@@ -363,6 +383,7 @@ export default function ShelvesHubClient() {
                   onNext={() => setBindersIdx((i) => Math.min(bindersShelves.length - 1, i + 1))}
                   onOpen={() => router.push("/binders/manage")}
                   onItemOpen={(id) => router.push(`/binder?binderId=${encodeURIComponent(id)}`)}
+                  onItemRotate={(id) => void rotateShelfItem(activeBindersShelf, id)}
                   onConfigure={() => {
                     setConfigureEditPart(null);
                     setConfigureShelf(activeBindersShelf);
@@ -398,6 +419,7 @@ export default function ShelvesHubClient() {
                   onNext={() => setAlbumsIdx((i) => Math.min(albumsShelves.length - 1, i + 1))}
                   onOpen={() => router.push("/albums")}
                   onItemOpen={(id) => router.push(`/albums?info=${encodeURIComponent(id)}`)}
+                  onItemRotate={(id) => void rotateShelfItem(activeAlbumsShelf, id)}
                   onConfigure={() => {
                     setConfigureEditPart(null);
                     setConfigureShelf(activeAlbumsShelf);
