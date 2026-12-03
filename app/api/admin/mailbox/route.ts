@@ -96,12 +96,12 @@ async function sendWithFiles(req: Request) {
       return NextResponse.json({ error: "Acción no válida." }, { status: 400 });
     }
     const picked = form.getAll("file").filter((item): item is File => item instanceof File && item.size > 0);
-    if (picked.length > 8) return NextResponse.json({ error: "Puedes adjuntar hasta 8 archivos." }, { status: 400 });
+    if (picked.length > 20) return NextResponse.json({ error: "Puedes adjuntar hasta 20 archivos." }, { status: 400 });
     let total = 0;
     const attachments: { filename: string; content: Buffer; contentType?: string }[] = [];
     for (const file of picked) {
       total += file.size;
-      if (total > 3_500_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 3 MB." }, { status: 400 });
+      if (total > 20_000_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 20 MB." }, { status: 400 });
       attachments.push({
         filename: safeFilename(file.name),
         content: Buffer.from(await file.arrayBuffer()),

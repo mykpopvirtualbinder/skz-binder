@@ -10,10 +10,12 @@ import {
   readMessage,
   sendMail,
   setMessagesSeen,
+  stageOutgoingChunk,
+  takeStaged,
 } from "@/lib/site-mail";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const FOLDERS = new Set(["inbox", "sent", "archive", "junk", "trash"]);
 
@@ -132,6 +134,14 @@ export async function POST(req: Request) {
     inReplyTo?: string;
     forwardId?: string;
     files?: Array<{ filename?: string; contentType?: string; contentBase64?: string }>;
+    uploadId?: string;
+    seq?: number;
+    parts?: number;
+    totalBytes?: number;
+    filename?: string;
+    contentType?: string;
+    contentBase64?: string;
+    staged?: string[];
   };
   try {
     body = await req.json();
@@ -159,30 +169,49 @@ export async function POST(req: Request) {
       for (const id of ids) await moveMessage(id, destination);
       return NextResponse.json({ ok: true });
     }
+    if (body.action === "stage") {
+      await stageOutgoingChunk({
+        uploadId: String(body.uploadId || ""),
+        seq: Number(body.seq),
+        parts: Number(body.parts),
+        totalBytes: Number(body.totalBytes),
+        filename: String(body.filename || "adjunto"),
+        contentType: String(body.contentType || "application/octet-stream"),
+        contentBase64: String(body.contentBase64 || ""),
+      });
+      return NextResponse.json({ ok: true });
+    }
     if (body.action === "send") {
-      const uploaded = Array.isArray(body.files) ? body.files.slice(0, 8) : [];
+      const uploaded = Array.isArray(body.files) ? body.files.slice(0, 20) : [];
+      const staged = Array.isArray(body.staged) ? body.staged.map((id) => uidFrom(id)).filter((id): id is string => Boolean(id)).slice(0, 20) : [];
       const attachments: { filename: string; content: Buffer; contentType?: string }[] = [];
       let total = 0;
       for (const file of uploaded) {
         const content = Buffer.from(String(file.contentBase64 || ""), "base64");
         if (!content.length) continue;
         total += content.length;
-        if (total > 3_500_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 3 MB." }, { status: 400 });
+        if (total > 20_000_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 20 MB." }, { status: 400 });
         attachments.push({
           filename: String(file.filename || "adjunto").slice(0, 120),
           content,
           contentType: String(file.contentType || "application/octet-stream").slice(0, 160),
         });
       }
+      for (const uploadId of staged) {
+        const file = await takeStaged(uploadId);
+        total += file.content.length;
+        if (attachments.length >= 20 || total > 20_000_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 20 MB." }, { status: 400 });
+        attachments.push(file);
+      }
       const forwardId = uidFrom(body.forwardId);
       if (forwardId) {
         const original = await readMessage(forwardId);
         for (const file of original?.attachments || []) {
-          if (attachments.length >= 8) break;
+          if (attachments.length >= 20) break;
           const stored = await readAttachment(file.id);
           if (!stored) continue;
           total += stored.bytes.length;
-          if (total > 3_500_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 3 MB." }, { status: 400 });
+          if (total > 20_000_000) return NextResponse.json({ error: "Los adjuntos pesan demasiado. El máximo es 20 MB." }, { status: 400 });
           attachments.push({ filename: stored.filename, content: stored.bytes, contentType: stored.contentType });
         }
       }

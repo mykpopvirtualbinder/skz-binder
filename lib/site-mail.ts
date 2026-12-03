@@ -354,6 +354,60 @@ function recipients(value: string) {
   return to;
 }
 
+const OUT_FILES = 20;
+const OUT_BYTES = 20_000_000;
+
+export async function stageOutgoingChunk(input: {
+  uploadId: string;
+  seq: number;
+  parts: number;
+  totalBytes: number;
+  filename: string;
+  contentType: string;
+  contentBase64: string;
+}) {
+  if (!/^[0-9a-f-]{36}$/i.test(input.uploadId)) throw new Error("BAD_FILE");
+  if (input.parts < 1 || input.parts > 16 || input.seq < 0 || input.seq >= input.parts) throw new Error("TOO_BIG");
+  if (input.totalBytes <= 0 || input.totalBytes > OUT_BYTES || input.contentBase64.length > 3_000_000) throw new Error("TOO_BIG");
+  const saved = await db().from("email_inbound_chunks").upsert({
+    upload_id: input.uploadId,
+    seq: input.seq,
+    parts: input.parts,
+    total_bytes: input.totalBytes,
+    envelope_to: JSON.stringify({
+      filename: input.filename.replace(/[\r\n\0]/g, "").trim().slice(0, 120) || "adjunto",
+      contentType: input.contentType.slice(0, 160) || "application/octet-stream",
+    }),
+    content_base64: input.contentBase64,
+  }, { onConflict: "upload_id,seq" });
+  if (saved.error) throw new Error(saved.error.message);
+}
+
+export async function takeStaged(uploadId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(uploadId)) throw new Error("BAD_FILE");
+  const listed = await db()
+    .from("email_inbound_chunks")
+    .select("seq, parts, envelope_to, content_base64")
+    .eq("upload_id", uploadId);
+  if (listed.error) throw new Error(listed.error.message);
+  const rows = (listed.data || []) as Array<{ seq: number; parts: number; envelope_to: string; content_base64: string }>;
+  if (!rows.length || rows.length < rows[0].parts) throw new Error("BAD_FILE");
+  rows.sort((a, b) => a.seq - b.seq);
+  const content = Buffer.concat(rows.map((row) => Buffer.from(row.content_base64, "base64")));
+  if (content.length > OUT_BYTES) throw new Error("TOO_BIG");
+  let filename = "adjunto";
+  let contentType = "application/octet-stream";
+  try {
+    const meta = JSON.parse(rows[0].envelope_to) as { filename?: string; contentType?: string };
+    if (meta.filename) filename = meta.filename;
+    if (meta.contentType) contentType = meta.contentType;
+  } catch {
+    /* The chunk still sends with a plain name. */
+  }
+  await db().from("email_inbound_chunks").delete().eq("upload_id", uploadId);
+  return { filename, contentType, content };
+}
+
 export async function sendMail(input: {
   to: string;
   subject: string;
@@ -364,7 +418,8 @@ export async function sendMail(input: {
   const to = recipients(input.to);
   const subject = input.subject.replace(/[\r\n\0]/g, "").trim().slice(0, 200) || "(sin asunto)";
   const text = input.text.replace(/\0/g, "").trim().slice(0, 20_000);
-  const files = (input.attachments || []).slice(0, 8);
+  const files = (input.attachments || []).slice(0, OUT_FILES);
+  if (files.reduce((sum, file) => sum + file.content.length, 0) > OUT_BYTES) throw new Error("TOO_BIG");
   if (!text && !files.length) throw new Error("EMPTY_BODY");
   const message = text || "Te envío los archivos adjuntos.";
   const inReplyTo = input.inReplyTo?.replace(/[\r\n\0]/g, "").trim().slice(0, 500) || "";
@@ -518,7 +573,8 @@ export function publicMailError(err: unknown): { status: number; error: string }
   if (message === "EMPTY_BODY") return { status: 400, error: "Escribe el mensaje antes de enviarlo." };
   if (message === "TOO_BIG") return { status: 413, error: "Los adjuntos pesan demasiado." };
   if (message === "MISSING_CHUNKS") return { status: 503, error: "Falta la tabla de adjuntos grandes en Supabase." };
-  if (message === "TOO_MANY") return { status: 400, error: "Puedes adjuntar hasta 8 archivos." };
+  if (message === "BAD_FILE") return { status: 400, error: "No se ha podido adjuntar el archivo." };
+  if (message === "TOO_MANY") return { status: 400, error: "Puedes adjuntar hasta 20 archivos." };
   if (message === "BAD_FOLDER") return { status: 400, error: "Esa carpeta no existe." };
   if (message === "BAD_NAME") return { status: 400, error: "El nombre de la carpeta no es válido." };
   if (message === "PROTECTED_FOLDER") return { status: 400, error: "Esa carpeta del buzón no se puede borrar." };

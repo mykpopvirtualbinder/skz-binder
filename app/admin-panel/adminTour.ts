@@ -525,7 +525,7 @@ function stepsFor(id: string, handlers: AdminTourHandlers): TourStep[] {
     {
       selector: "[data-tour='mail-new']",
       title: tr("Escribir"),
-      text: tr("El lápiz abre un mensaje en blanco y lo manda como STAFF My K-Pop Binder. Responder y reenviar están en el mensaje abierto. Adjuntar admite hasta 8 archivos."),
+      text: tr("El lápiz abre un mensaje en blanco y lo manda como STAFF My K-Pop Binder. Responder y reenviar están en el mensaje abierto. Adjuntar admite hasta 20 archivos y 20 MB."),
       side: "bottom",
       tab: "correo",
     },

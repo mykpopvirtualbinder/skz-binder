@@ -37,8 +37,8 @@ type MailFolder = {
 
 type ComposeDraft = { to: string; subject: string; text: string; inReplyTo: string; files: File[] };
 
-const MAX_ATTACHMENTS = 8;
-const MAX_ATTACHMENT_BYTES = 3_500_000;
+const MAX_ATTACHMENTS = 20;
+const MAX_ATTACHMENT_BYTES = 20_000_000;
 const OWN = "info@mykpopbinder.com";
 const SYSTEM = [
   { id: "inbox", label: "Entrada", icon: "inbox" },
@@ -323,11 +323,11 @@ export default function AdminMailbox() {
     if (!compose || sending) return;
     const total = compose.files.reduce((sum, file) => sum + file.size, 0);
     if (compose.files.length > MAX_ATTACHMENTS) {
-      setError(tr("Puedes adjuntar hasta 8 archivos."));
+      setError(tr("Puedes adjuntar hasta 20 archivos."));
       return;
     }
     if (total > MAX_ATTACHMENT_BYTES) {
-      setError(tr("Los adjuntos pesan demasiado. El máximo es 3 MB."));
+      setError(tr("Los adjuntos pesan demasiado. El máximo es 20 MB."));
       return;
     }
     setSending(true);
@@ -617,7 +617,7 @@ function ComposePane({ compose, setCompose, sending, onSend, onClose }: { compos
             ))}
           </ul>
         ) : null}
-        <p style={{ color: ash, fontSize: 11 }}>{tr("Sale como STAFF My K-Pop Binder. Hasta 8 archivos y 3 MB.")}</p>
+        <p style={{ color: ash, fontSize: 11 }}>{tr("Sale como STAFF My K-Pop Binder. Hasta 20 archivos y 20 MB.")}</p>
       </div>
     </form>
   );
