@@ -812,6 +812,7 @@ const [menuEstadoDenuncia, setMenuEstadoDenuncia] = useState(false);
   const [selectedBuzonIds, setSelectedBuzonIds] = useState<Set<string>>(new Set());
   const [selectedSolicitudIds, setSelectedSolicitudIds] = useState<Set<string>>(new Set());
   const [openSolicitudId, setOpenSolicitudId] = useState<string | null>(null);
+  const [openDenunciaListId, setOpenDenunciaListId] = useState<string | null>(null);
   const [respuestaBuzon, setRespuestaBuzon] = useState("");
   const [respuestaAportacion, setRespuestaAportacion] = useState("");
   const [filtroEstadoAportaciones, setFiltroEstadoAportaciones] = useState("todos");
@@ -889,7 +890,7 @@ const [menuEstadoDenuncia, setMenuEstadoDenuncia] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   
   useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
+    const check = () => setIsMobile(window.innerWidth < 860);
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
@@ -4220,26 +4221,25 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
 
           {/* PESTAÑA DENUNCIAS */}
           {activeTab === "denuncias" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "10px" }}>
-              <h2 style={{ color: "var(--color-primary)", margin: "0 0 20px 0", fontSize: "20px", fontWeight: 900 }}>{tr("Bandeja de Moderación")}</h2>
+            <div className="den-section" style={{ display: "flex", flexDirection: "column", gap: "15px", minWidth: 0 }}>
+              <h2 style={{ color: "var(--color-primary)", margin: 0, fontSize: "20px", fontWeight: 900 }}>{tr("Bandeja de Moderación")}</h2>
 
-{/* CONTENEDOR DE FILTROS ALINEADOS A LA IZQUIERDA */}
-<div data-tour="den-filtros" style={{ display: "flex", flexDirection: "row", gap: "15px", alignItems: "flex-end", flexWrap: "wrap", marginBottom: "25px" }}>
+{/* CONTENEDOR DE FILTROS */}
+<div data-tour="den-filtros" className="den-filtros" style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "stretch", marginBottom: "8px", minWidth: 0 }}>
   
   {/* FILTRO DE CATEGORÍA (ESTILO PÍLDORA MORADA) */}
-  <div style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+  <div style={{ display: "flex", flexDirection: "column", gap: "5px", minWidth: 0 }}>
     <span style={{ fontWeight: 900, fontSize: "11px", color: "var(--color-primary)", textTransform: "uppercase", marginLeft: "10px" }}>{tr("Categoría")}</span>
     <div style={{ 
       display: "flex", alignItems: "center", gap: "10px", background: "var(--bg-soft)", 
-      padding: "8px 16px", borderRadius: "99px", border: "1px solid var(--color-border)" 
+      padding: "8px 16px", borderRadius: "99px", border: "1px solid var(--color-border)", minWidth: 0
     }}>
-      <ListFilter size={18} color="var(--color-primary)" />
+      <ListFilter size={18} color="var(--color-primary)" style={{ flexShrink: 0 }} />
       <select 
         data-tour="den-categoria"
         value={filtroDenuncia} 
         onChange={(e) => setFiltroDenuncia(e.target.value)} 
-        style={{ border: "none", background: "transparent", outline: "none", color: "var(--color-primary)", fontWeight: 800, fontSize: "13px", cursor: "pointer" }}
+        style={{ border: "none", background: "transparent", outline: "none", color: "var(--color-primary)", fontWeight: 800, fontSize: "13px", cursor: "pointer", width: "100%", minWidth: 0 }}
       >
         <option value="all">{tr("📁 Todas las denuncias")}</option>
         <option value="comentario">{tr("💬 Comentarios")}</option>
@@ -4261,7 +4261,6 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
     onUserQuery={setDenFiltroUser}
     onRead={setDenFiltroLeido}
   />
-</div>
 </div>
 
               {loadingDenuncias ? (
@@ -4308,10 +4307,11 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
 
                       {filtradas.map((d, denIndex) => {
                         const caso = caseOf("denuncia", d.id, d.estado);
+                        const expanded = !isMobile || openDenunciaListId === d.id;
                         return (
-                        <div key={d.id} style={{ display: "flex", flexDirection: "column", gap: "12px", border: "1px solid var(--color-border)", padding: "15px 20px", borderRadius: "16px", background: selectedDenuncias.has(d.id) ? "var(--bg-soft)" : "var(--bg-card)", transition: "0.2s" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+                        <div key={d.id} className="den-card" style={{ display: "flex", flexDirection: "column", gap: "12px", border: "1px solid var(--color-border)", padding: isMobile ? "12px" : "15px 20px", borderRadius: "16px", background: selectedDenuncias.has(d.id) ? "var(--bg-soft)" : "var(--bg-card)", transition: "0.2s", minWidth: 0 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "10px" }}>
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", minWidth: 0, flex: 1 }}>
                             <input 
                               type="checkbox" 
                               checked={selectedDenuncias.has(d.id)} 
@@ -4320,15 +4320,15 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
                                 if (e.target.checked) next.add(d.id); else next.delete(d.id);
                                 setSelectedDenuncias(next);
                               }} 
-                              style={{ accentColor: "var(--color-primary)", width: "16px", height: "16px", cursor: "pointer" }} 
+                              style={{ accentColor: "var(--color-primary)", width: "16px", height: "16px", cursor: "pointer", marginTop: 4, flexShrink: 0 }} 
                             />
-                            <div>
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "5px" }}>
-                                <ShieldAlert size={18} color="var(--color-primary)" />
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "5px", flexWrap: "wrap" }}>
+                                <ShieldAlert size={18} color="var(--color-primary)" style={{ flexShrink: 0 }} />
                                 <UnreadDot unread={!caso.leido} />
-                                <span style={{ fontWeight: caso.leido ? 700 : 900, color: "var(--text-main)", fontSize: "16px" }}>{d.categoria}</span>
+                                <span style={{ fontWeight: caso.leido ? 700 : 900, color: "var(--text-main)", fontSize: isMobile ? "14px" : "16px", overflowWrap: "anywhere" }}>{d.categoria}</span>
                               </div>
-                              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                                 <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: "bold" }}>{new Date(d.created_at).toLocaleDateString()}</span>
                                 <span style={{ 
                                   padding: "4px 10px", borderRadius: "8px", fontSize: "10px", fontWeight: 900, textTransform: "uppercase",
@@ -4341,15 +4341,20 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
                             </div>
                           </div>
                           
-                          <div style={{ display: "flex", gap: "10px" }}>
+                          <div style={{ display: "flex", gap: "8px", flexShrink: 0, alignItems: "center" }}>
+                            {isMobile ? (
+                              <button type="button" onClick={() => setOpenDenunciaListId(expanded ? null : d.id)} style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1px solid var(--color-border)", padding: "8px 10px", borderRadius: "8px", cursor: "pointer", fontWeight: 900, fontSize: "12px" }}>{expanded ? tr("Cerrar") : tr("Abrir")}</button>
+                            ) : null}
                             <button onClick={() => {
    setSelectedDenuncia({ ...d, estado: caso.status });
    router.push(`/admin-panel?tab=denuncias&reopen=${d.id}`);
 }}
-style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1px solid var(--color-border)", padding: "8px 16px", borderRadius: "8px", cursor: "pointer", fontWeight: 900, fontSize: "13px" }}>{tr("Revisar")}</button>
+style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1px solid var(--color-border)", padding: isMobile ? "8px 10px" : "8px 16px", borderRadius: "8px", cursor: "pointer", fontWeight: 900, fontSize: "13px", whiteSpace: "nowrap" }}>{tr("Revisar")}</button>
                             <QueueTrashButton onClick={() => askDeleteQueue("denuncia", [d.id])} />
                           </div>
                           </div>
+                          {expanded ? (
+                          <>
                           <AdminQueueBar
                             queue="denuncia"
                             mark={denIndex === 0 ? "den-caso" : undefined}
@@ -4368,6 +4373,8 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
                               native: other.estado,
                             })))}
                           />
+                          </>
+                          ) : null}
                         </div>
                         );
                       })}
@@ -5893,9 +5900,9 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
 
         {/* MODAL DE RESOLUCIÓN DE DENUNCIAS */}
         {selectedDenuncia && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'var(--overlay-strong)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px' }} onClick={() => { setSelectedDenuncia(null); router.push(`/admin-panel?tab=denuncias`); }}>
-            <div style={{ width: '100%', maxWidth: '650px', maxHeight: '90vh', background: 'var(--bg-main)', borderRadius: '24px', padding: '30px', overflowY: 'auto', border: '1px solid var(--color-border)', boxShadow: '0 20px 50px var(--overlay-soft)', position: 'relative' }} onClick={e => e.stopPropagation()}>
-              <button onClick={() => { setSelectedDenuncia(null); router.push(`/admin-panel?tab=denuncias`); }} style={{ position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="var(--color-primary)" /></button>
+          <div className="den-modal-overlay" style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'var(--overlay-strong)', display: 'flex', justifyContent: 'center', alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '0' : '20px' }} onClick={() => { setSelectedDenuncia(null); router.push(`/admin-panel?tab=denuncias`); }}>
+            <div className="den-modal" style={{ width: '100%', maxWidth: '650px', maxHeight: isMobile ? '92vh' : '90vh', background: 'var(--bg-main)', borderRadius: isMobile ? '24px 24px 0 0' : '24px', padding: isMobile ? '18px 14px calc(18px + env(safe-area-inset-bottom, 0px))' : '30px', overflowY: 'auto', border: '1px solid var(--color-border)', boxShadow: '0 20px 50px var(--overlay-soft)', position: 'relative', minWidth: 0 }} onClick={e => e.stopPropagation()}>
+              <button data-kbd="cancel" onClick={() => { setSelectedDenuncia(null); router.push(`/admin-panel?tab=denuncias`); }} style={{ position: 'absolute', top: isMobile ? '12px' : '20px', right: isMobile ? '12px' : '20px', background: 'none', border: 'none', cursor: 'pointer', zIndex: 2 }}><X size={24} color="var(--color-primary)" /></button>
               
               {/* CABECERA */}
               <div style={{ 
@@ -6270,12 +6277,13 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: "8px" }}>
       
     {/* --- INICIO DE LA NUEVA CAJA DE ACCIONES --- */}
-<div style={{ 
+<div className="den-actions-grid" style={{ 
   display: "grid", 
-  gridTemplateColumns: "repeat(4, 1fr)", 
+  gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, 1fr)", 
   gap: "10px", 
   marginTop: "15px",
-  alignItems: "stretch" 
+  alignItems: "stretch",
+  minWidth: 0
 }}>
   
   {/* 1. +1 STRIKE */}
@@ -6949,6 +6957,28 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
             border: 1px solid var(--color-border);
           }
           .admin-stage-body { padding: 16px; border-radius: 18px; }
+          .den-section { min-width: 0; }
+          .den-filtros { width: 100%; }
+          .den-card { overflow: hidden; }
+          .den-modal-overlay {
+            align-items: flex-end !important;
+            padding: 0 !important;
+          }
+          .den-modal {
+            max-height: 92vh !important;
+            border-radius: 24px 24px 0 0 !important;
+            padding: 18px 14px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+            min-width: 0;
+          }
+          .den-actions-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          }
+          .den-actions-grid :global(button) {
+            min-width: 0;
+            font-size: 11px !important;
+            padding: 10px 6px !important;
+            overflow-wrap: anywhere;
+          }
         }
         .admin-panel-root input,
         .admin-panel-root textarea,

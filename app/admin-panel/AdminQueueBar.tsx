@@ -245,17 +245,17 @@ export function AdminQueueFilters({
       </div>
       <style jsx>{`
         @media (max-width: 860px) {
+          .aq-filters { width: 100%; min-width: 0; }
           .aq-filter-row { flex-direction: column; align-items: stretch; }
           .aq-filter-row > :global(label),
           .aq-filter-row > :global(input),
-          .aq-filter-row > :global(button) { width: 100%; box-sizing: border-box; justify-content: space-between; }
-          :global(.aq-bar) { display: grid !important; grid-template-columns: 1fr 1fr; }
-          :global(.aq-bar) > :global(button),
-          :global(.aq-bar) > :global(span) { grid-column: 1 / -1; }
-          :global(.aq-bar) > :global(button) { justify-content: center; border-radius: 12px; }
-          :global(.aq-bar) > :global(label),
-          :global(.aq-bar) > :global(button) { width: 100%; box-sizing: border-box; justify-content: space-between; }
-          :global(.aq-hist) { grid-template-columns: 1fr !important; }
+          .aq-filter-row > :global(button) {
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            justify-content: space-between;
+          }
+          .aq-filter-row > :global(input) { min-width: 0 !important; }
         }
       `}</style>
     </div>
@@ -302,7 +302,7 @@ export function AdminQueueBar({
             const next = e.target.value as QueueStatus;
             onPatch({ status: next }, "estado", statusLabel(next));
           }}
-          style={{ border: "none", background: "transparent", color: "var(--text-main)", fontWeight: 800, outline: "none" }}
+          style={{ border: "none", background: "transparent", color: "var(--text-main)", fontWeight: 800, outline: "none", maxWidth: "100%" }}
         >
           {statuses.map((s) => (
             <option key={s.id} value={s.id}>{tr(s.label)}</option>
@@ -316,7 +316,7 @@ export function AdminQueueBar({
             const next = (e.target.value || null) as GestorId | null;
             onPatch({ gestor: next }, "gestor", next ? gestorLabel(next) : "Sin asignar");
           }}
-          style={{ border: "none", background: "transparent", color: "var(--text-main)", fontWeight: 800, outline: "none" }}
+          style={{ border: "none", background: "transparent", color: "var(--text-main)", fontWeight: 800, outline: "none", maxWidth: "100%" }}
         >
           <option value="">{tr("Sin asignar")}</option>
           {GESTORES.map((g) => (
@@ -325,9 +325,34 @@ export function AdminQueueBar({
         </select>
       </label>
       {state.historial.length > 0 && (
-        <span style={{ fontSize: 11, fontWeight: 800, color: "var(--text-muted)", overflowWrap: "anywhere" }}>{tr("Última:")} {state.historial[state.historial.length - 1].actor} · {tr(state.historial[state.historial.length - 1].detail)}
+        <span className="aq-last" style={{ fontSize: 11, fontWeight: 800, color: "var(--text-muted)", overflowWrap: "anywhere" }}>{tr("Última:")} {state.historial[state.historial.length - 1].actor} · {tr(state.historial[state.historial.length - 1].detail)}
         </span>
       )}
+      <style jsx>{`
+        @media (max-width: 860px) {
+          .aq-bar {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+          }
+          .aq-bar > :global(button),
+          .aq-bar > :global(label) {
+            width: 100%;
+            box-sizing: border-box;
+            justify-content: space-between;
+            border-radius: 12px;
+            min-width: 0;
+          }
+          .aq-bar > :global(button) {
+            justify-content: center;
+            grid-column: 1 / -1;
+          }
+          .aq-last {
+            grid-column: 1 / -1;
+          }
+        }
+      `}</style>
     </div>
   );
 }

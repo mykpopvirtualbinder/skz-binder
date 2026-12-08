@@ -36,6 +36,15 @@ export default function GomReview() {
   const [busyId, setBusyId] = useState("");
   const [readFilter, setReadFilter] = useState<"todos" | "no_leidas" | "leidas">("todos");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 860);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
 
   const load = async () => {
     const { data } = await supabase.auth.getSession();
@@ -127,10 +136,10 @@ export default function GomReview() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
+    <div className="gom-review" style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+      <div className="gom-head" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 10 }}>
         <h2 style={{ color: "var(--color-primary)", margin: 0, fontSize: 20, fontWeight: 900 }}>{tr("Solicitudes de GOM")}</h2>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="gom-filters" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(["todos", "no_leidas", "leidas"] as const).map((id) => (
             <button key={id} type="button" onClick={() => setReadFilter(id)} style={{ padding: "6px 12px", borderRadius: 99, border: "1px solid var(--color-border)", fontSize: 11, fontWeight: 800, cursor: "pointer", background: readFilter === id ? "var(--color-primary)" : "var(--bg-card)", color: readFilter === id ? "var(--bg-card)" : "var(--color-primary)" }}>
               {id === "todos" ? tr("Todas") : id === "no_leidas" ? tr("No leídas") : tr("Leídas")}
@@ -138,7 +147,7 @@ export default function GomReview() {
           ))}
         </div>
       </div>
-      <p style={{ margin: 0, fontWeight: 700, color: "var(--text-muted)" }}>{tr("El nombre, los apellidos y el teléfono solo se ven aquí. En el market sale el nombre público.")}</p>
+      <p style={{ margin: 0, fontWeight: 700, color: "var(--text-muted)", overflowWrap: "anywhere" }}>{tr("El nombre, los apellidos y el teléfono solo se ven aquí. En el market sale el nombre público.")}</p>
       {error ? <p style={{ fontWeight: 800, color: "#9b3b55" }}>{error}</p> : null}
       {rows.length === 0 ? <p style={{ fontWeight: 800, color: "var(--text-muted)" }}>{tr("No hay solicitudes de GOM.")}</p> : null}
       {rows.length > 0 ? (
@@ -151,71 +160,97 @@ export default function GomReview() {
         />
       ) : null}
       {rows.length > 0 && visible.length === 0 ? <p style={{ fontWeight: 800, color: "var(--text-muted)" }}>{tr("Bandeja limpia.")}</p> : null}
-      {visible.map((row) => (
-        <article key={row.id} style={{ background: "var(--bg-card)", border: "1px solid var(--color-border)", borderRadius: 18, padding: 16, display: "grid", gap: 8 }}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            <input
-              type="checkbox"
-              checked={selected.has(row.id)}
-              aria-label={tr("Seleccionar")}
-              onChange={(e) => {
-                const next = new Set(selected);
-                if (e.target.checked) next.add(row.id);
-                else next.delete(row.id);
-                setSelected(next);
-              }}
-              style={{ accentColor: "var(--color-primary)", width: 16, height: 16, cursor: "pointer" }}
-            />
-            {row.photoUrl ? <img src={row.photoUrl} alt="" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 14 }} /> : null}
-            <div style={{ flex: 1 }}>
-              <strong style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: row.read ? 700 : 900 }}>
-                <UnreadDot unread={!row.read} />
-                {row.displayName}
-              </strong>
-              {row.siteName ? <div style={{ fontSize: 13, fontWeight: 800 }}><a href={`/user/${row.siteUserId}`} style={{ color: "#8C659C" }}>{row.siteName}</a></div> : null}
-              <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-muted)" }}>{label(row.status)} · {new Date(row.createdAt).toLocaleString()}</div>
-            </div>
-            {row.status === "pending" ? (
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" data-kbd="confirm" disabled={busyId === row.id} onClick={() => void decide(row.id, "approved")} style={{ border: "none", background: "#8C659C", color: "#fff", borderRadius: 999, padding: "8px 12px", fontWeight: 900, cursor: "pointer" }}>{tr("Aprobar")}</button>
-                <button type="button" data-kbd="cancel" disabled={busyId === row.id} onClick={() => void decide(row.id, "rejected")} style={{ border: "1px solid var(--color-border)", background: "transparent", borderRadius: 999, padding: "8px 12px", fontWeight: 900, cursor: "pointer" }}>{tr("Rechazar")}</button>
+      {visible.map((row) => {
+        const expanded = !isMobile || openId === row.id;
+        return (
+          <article key={row.id} className="gom-card" style={{ background: "var(--bg-card)", border: "1px solid var(--color-border)", borderRadius: 18, padding: isMobile ? 12 : 16, display: "grid", gap: 8, minWidth: 0 }}>
+            <div className="gom-card-top" style={{ display: "flex", gap: 10, alignItems: "flex-start", minWidth: 0 }}>
+              <input
+                type="checkbox"
+                checked={selected.has(row.id)}
+                aria-label={tr("Seleccionar")}
+                onChange={(e) => {
+                  const next = new Set(selected);
+                  if (e.target.checked) next.add(row.id);
+                  else next.delete(row.id);
+                  setSelected(next);
+                }}
+                style={{ accentColor: "var(--color-primary)", width: 16, height: 16, cursor: "pointer", marginTop: 4, flexShrink: 0 }}
+              />
+              {row.photoUrl ? <img src={row.photoUrl} alt="" style={{ width: isMobile ? 48 : 64, height: isMobile ? 48 : 64, objectFit: "cover", borderRadius: 14, flexShrink: 0 }} /> : null}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: row.read ? 700 : 900, overflowWrap: "anywhere" }}>
+                  <UnreadDot unread={!row.read} />
+                  {row.displayName}
+                </strong>
+                {row.siteName ? <div style={{ fontSize: 13, fontWeight: 800, overflowWrap: "anywhere" }}><a href={`/user/${row.siteUserId}`} style={{ color: "#8C659C" }}>{row.siteName}</a></div> : null}
+                <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-muted)", marginTop: 2 }}>{label(row.status)} · {new Date(row.createdAt).toLocaleString()}</div>
               </div>
-            ) : (
-              <button type="button" disabled={busyId === row.id} onClick={() => void decide(row.id, row.status === "approved" ? "rejected" : "approved")} style={{ border: "1px solid var(--color-border)", background: "transparent", borderRadius: 999, padding: "8px 12px", fontWeight: 900, cursor: "pointer" }}>
-                {row.status === "approved" ? tr("Ocultar") : tr("Aprobar")}
-              </button>
-            )}
-            <QueueTrashButton onClick={() => void remove([row.id])} />
-          </div>
-          <div style={{ fontWeight: 700 }}>{row.firstName} {row.lastName} · {row.phone}</div>
-          {row.url ? (
-            <div style={{ fontWeight: 700 }}>
-              {tr("URL")}: {websiteHref(row.url) ? <a href={websiteHref(row.url)} target="_blank" rel="noreferrer" style={{ color: "#8C659C" }}>{row.url}</a> : row.url}
+              <div style={{ display: "flex", gap: 6, flexShrink: 0, alignItems: "center" }}>
+                {isMobile ? (
+                  <button type="button" onClick={() => setOpenId(expanded ? null : row.id)} style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1px solid var(--color-border)", borderRadius: 10, padding: "8px 10px", fontWeight: 900, fontSize: 12, cursor: "pointer" }}>
+                    {expanded ? tr("Cerrar") : tr("Abrir")}
+                  </button>
+                ) : null}
+                <QueueTrashButton onClick={() => void remove([row.id])} />
+              </div>
             </div>
-          ) : null}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13, fontWeight: 700 }}>
-            {GOM_SOCIALS.filter((field) => row.socials[field.key]).map((field) => {
-              const href = socialHref(field.key, row.socials[field.key]);
-              const label = `${field.label}: ${row.socials[field.key]}`;
-              return href ? (
-                <a key={field.key} href={href} target="_blank" rel="noreferrer" style={{ color: "#8C659C" }}>{label}</a>
-              ) : (
-                <span key={field.key}>{label}</span>
-              );
-            })}
-          </div>
-          <p style={{ margin: 0 }}><b>{tr("Grupos")}:</b> {(row.groups || []).join(", ") || "—"}</p>
-          <p style={{ margin: 0 }}><b>{tr("Países de operación")}:</b> {(row.areas || []).map((id) => {
-            if (id === "worldwide") return t("market.gom.area_worldwide");
-            if ((GOM_CONTINENTS as readonly string[]).includes(id)) return t(`market.gom.area_${id.replace("-", "_")}`);
-            const country = GOM_COUNTRIES.find((item) => item.code === id);
-            return country ? `${country.name} ${country.flag}` : id;
-          }).join(", ") || "—"}</p>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>{tr("Tipo de GO")}:</b> {row.goTypes}</p>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>{tr("Requisitos")}:</b> {row.requirements}</p>
-          <p style={{ margin: 0, whiteSpace: "pre-wrap" }}><b>{tr("Funcionamiento")}:</b> {row.howItWorks}</p>
-        </article>
-      ))}
+
+            {expanded ? (
+              <>
+                <div className="gom-actions" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {row.status === "pending" ? (
+                    <>
+                      <button type="button" data-kbd="confirm" disabled={busyId === row.id} onClick={() => void decide(row.id, "approved")} style={{ flex: isMobile ? 1 : undefined, border: "none", background: "#8C659C", color: "#fff", borderRadius: 999, padding: "10px 12px", fontWeight: 900, cursor: "pointer" }}>{tr("Aprobar")}</button>
+                      <button type="button" data-kbd="cancel" disabled={busyId === row.id} onClick={() => void decide(row.id, "rejected")} style={{ flex: isMobile ? 1 : undefined, border: "1px solid var(--color-border)", background: "transparent", borderRadius: 999, padding: "10px 12px", fontWeight: 900, cursor: "pointer" }}>{tr("Rechazar")}</button>
+                    </>
+                  ) : (
+                    <button type="button" disabled={busyId === row.id} onClick={() => void decide(row.id, row.status === "approved" ? "rejected" : "approved")} style={{ width: isMobile ? "100%" : undefined, border: "1px solid var(--color-border)", background: "transparent", borderRadius: 999, padding: "10px 12px", fontWeight: 900, cursor: "pointer" }}>
+                      {row.status === "approved" ? tr("Ocultar") : tr("Aprobar")}
+                    </button>
+                  )}
+                </div>
+                <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{row.firstName} {row.lastName} · {row.phone}</div>
+                {row.url ? (
+                  <div style={{ fontWeight: 700, overflowWrap: "anywhere" }}>
+                    {tr("URL")}: {websiteHref(row.url) ? <a href={websiteHref(row.url)} target="_blank" rel="noreferrer" style={{ color: "#8C659C" }}>{row.url}</a> : row.url}
+                  </div>
+                ) : null}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13, fontWeight: 700 }}>
+                  {GOM_SOCIALS.filter((field) => row.socials[field.key]).map((field) => {
+                    const href = socialHref(field.key, row.socials[field.key]);
+                    const text = `${field.label}: ${row.socials[field.key]}`;
+                    return href ? (
+                      <a key={field.key} href={href} target="_blank" rel="noreferrer" style={{ color: "#8C659C", overflowWrap: "anywhere" }}>{text}</a>
+                    ) : (
+                      <span key={field.key} style={{ overflowWrap: "anywhere" }}>{text}</span>
+                    );
+                  })}
+                </div>
+                <p style={{ margin: 0, overflowWrap: "anywhere" }}><b>{tr("Grupos")}:</b> {(row.groups || []).join(", ") || "—"}</p>
+                <p style={{ margin: 0, overflowWrap: "anywhere" }}><b>{tr("Países de operación")}:</b> {(row.areas || []).map((id) => {
+                  if (id === "worldwide") return t("market.gom.area_worldwide");
+                  if ((GOM_CONTINENTS as readonly string[]).includes(id)) return t(`market.gom.area_${id.replace("-", "_")}`);
+                  const country = GOM_COUNTRIES.find((item) => item.code === id);
+                  return country ? `${country.name} ${country.flag}` : id;
+                }).join(", ") || "—"}</p>
+                <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{tr("Tipo de GO")}:</b> {row.goTypes}</p>
+                <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{tr("Requisitos")}:</b> {row.requirements}</p>
+                <p style={{ margin: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{tr("Funcionamiento")}:</b> {row.howItWorks}</p>
+              </>
+            ) : null}
+          </article>
+        );
+      })}
+      <style jsx>{`
+        @media (max-width: 860px) {
+          .gom-head { flex-direction: column; align-items: stretch; }
+          .gom-filters { width: 100%; }
+          .gom-filters :global(button) { flex: 1; text-align: center; }
+          .gom-card { overflow: hidden; }
+          .gom-actions { width: 100%; }
+        }
+      `}</style>
     </div>
   );
 }
