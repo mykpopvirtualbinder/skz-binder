@@ -234,8 +234,20 @@ async function notifyGift(admin: SupabaseClient, userId: string, content: string
     read: false,
   };
   const note = await admin.from("notifications").insert(payload);
-  if (!note.error) return;
-  await admin.from("notifications").insert({ user_id: userId, type: "admin_message", content, read: false });
+  if (note.error) {
+    await admin.from("notifications").insert({ user_id: userId, type: "admin_message", content, read: false });
+  }
+  try {
+    const { sendWebPushToUsers } = await import("@/lib/web-push");
+    await sendWebPushToUsers([userId], {
+      title: "My K-pop Binder",
+      body: content,
+      url: "/me?tab=notices",
+      tag: "admin_message",
+    });
+  } catch {
+    /* push opcional */
+  }
 }
 
 /** Cuando la cuenta ya confirmó el correo, entrega los K-oins del código y avisa a las dos personas. */

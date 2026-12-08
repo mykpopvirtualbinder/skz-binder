@@ -5,6 +5,7 @@ import "./globals.css";
 import { GlobalProvider } from "./context/GlobalContext";
 import Header from "./components/header";
 import CookieNotice from "./components/CookieNotice";
+import AddToHomeScreen from "./components/AddToHomeScreen";
 import IntroSplash from "./components/IntroSplash";
 import SiteJsonLd from "./components/SiteJsonLd";
 import UserTourHost from "./components/UserTourHost";
@@ -58,8 +59,20 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/favicon.ico",
-    apple: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: SITE_NAME,
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
   },
 };
 
@@ -101,6 +114,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             
           </div>
           <CookieNotice />
+          <AddToHomeScreen />
         </GlobalProvider>
       </body>
     </html>

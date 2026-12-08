@@ -54,6 +54,27 @@
     "danger_zone": "Zona peligrosa",
     "delete_account": "Eliminar cuenta"
   },
+  "pwa": {
+    "install_title": "Añadir a la pantalla de inicio",
+    "install_body": "Abre My K-pop Binder como una app: más rápido y a un toque.",
+    "install_manual": "En el menú del navegador elige «Instalar app» o «Añadir a la pantalla de inicio».",
+    "install_ios_body": "En iPhone o iPad puedes crear un acceso directo.",
+    "install_ios_steps": "Toca Compartir → «Añadir a pantalla de inicio».",
+    "install_cta": "Instalar ahora",
+    "install_settings_cta": "Instalar app / acceso directo",
+    "later": "Ahora no",
+    "got_it": "Entendido",
+    "push_title": "Notificaciones push",
+    "push_body": "Recibe avisos del mercado, mensajes y novedades aunque tengas la web cerrada.",
+    "push_prompt_body": "Activa las notificaciones para no perderte mensajes y avisos importantes.",
+    "push_enable": "Activar notificaciones",
+    "push_disable": "Desactivar notificaciones",
+    "push_enabled": "Notificaciones activadas. Te hemos enviado una de prueba.",
+    "push_disabled": "Notificaciones desactivadas en este dispositivo.",
+    "push_denied": "Has bloqueado las notificaciones en el navegador. Actívalas en Ajustes del sistema.",
+    "push_unsupported": "Este navegador no admite notificaciones push.",
+    "push_error": "No se pudieron activar las notificaciones. Prueba de nuevo."
+  },
   "common": {
     "confirm": "Confirmar",
     "sending": "Enviando...",

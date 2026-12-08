@@ -5,7 +5,19 @@ import { formatCollectionOptionLabel, sortCollectionEntries } from "@/lib/collec
 import { pairCatalogSet } from "@/lib/catalog-set-files";
 
 import { supabase } from "@/lib/supabase";
+import { dispatchWebPush } from "@/lib/push-client";
 import { fetchAdminPendingByArea, fetchArsysUnseen, type AdminPendingByArea } from "@/lib/admin-pending-count";
+
+async function notifyUserPush(userId: string | null | undefined, content: string) {
+  if (!userId || !content) return;
+  void dispatchWebPush({
+    userIds: [userId],
+    title: "My K-pop Binder",
+    body: content,
+    url: "/me?tab=notices",
+    tag: "admin_message",
+  });
+}
 import Footer from "../components/footer";
 import { isAdminTeamEmail } from "@/lib/admin-emails";
 import { countryLabel } from "@/lib/request-country";
@@ -962,12 +974,14 @@ const [historialModal, setHistorialModal] = useState<{user: any, history: any[]}
     }
 
     const { data: authData } = await supabase.auth.getUser();
+    const reportContent = `RESOLUCIÓN DE TU REPORTE: ${mensaje}`;
     await supabase.from('notifications').insert({
       user_id: reporterId,
       sender_id: authData.user?.id,
       type: 'admin_message',
-      content: `RESOLUCIÓN DE TU REPORTE: ${mensaje}`
+      content: reportContent
     });
+    await notifyUserPush(reporterId, reportContent);
 
     showAlert(tr("Éxito"), tr("Notificación enviada al usuario con éxito."));
   };
@@ -2818,6 +2832,7 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
       user_id: p.user_id, sender_id: adminId, type: 'admin_message',
       content: msjUsuario, read: false
     });
+    await notifyUserPush(p.user_id, msjUsuario);
 
     // 3. ACTUALIZAR EL TICKET EXISTENTE (En lugar de crear uno nuevo)
       if (selectedDenuncia) {
@@ -2854,13 +2869,15 @@ const aplicarSuspension = async (tipo: '1_mes' | '6_meses' | 'definitivo') => {
     setLoading(true);
     try {
       const { data: auth } = await supabase.auth.getUser();
+      const modContent = `⚠️ AVISO DE MODERACIÓN: ${mensajeNotif}`;
       await supabase.from('notifications').insert({
         user_id: notificarModal.user_id,
         sender_id: auth.user?.id,
         type: 'admin_message',
-        content: `⚠️ AVISO DE MODERACIÓN: ${mensajeNotif}`,
+        content: modContent,
         read: false
       });
+      await notifyUserPush(notificarModal.user_id, modContent);
       showAlert(tr("Enviado"), tr("Notificación enviada al usuario."));
       setNotificarModal(null);
       setMensajeNotif("");

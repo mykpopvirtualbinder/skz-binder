@@ -54,6 +54,27 @@
     "danger_zone": "Danger Zone",
     "delete_account": "Delete account"
   },
+  "pwa": {
+    "install_title": "Add to Home Screen",
+    "install_body": "Open My K-pop Binder like an app: faster, one tap away.",
+    "install_manual": "In your browser menu choose “Install app” or “Add to Home Screen”.",
+    "install_ios_body": "On iPhone or iPad you can create a home-screen shortcut.",
+    "install_ios_steps": "Tap Share → “Add to Home Screen”.",
+    "install_cta": "Install now",
+    "install_settings_cta": "Install app / home shortcut",
+    "later": "Not now",
+    "got_it": "Got it",
+    "push_title": "Push notifications",
+    "push_body": "Get market alerts, messages and updates even when the site is closed.",
+    "push_prompt_body": "Turn on notifications so you don’t miss messages and important alerts.",
+    "push_enable": "Enable notifications",
+    "push_disable": "Disable notifications",
+    "push_enabled": "Notifications enabled. We sent you a test one.",
+    "push_disabled": "Notifications turned off on this device.",
+    "push_denied": "Notifications are blocked in the browser. Enable them in system Settings.",
+    "push_unsupported": "This browser doesn’t support push notifications.",
+    "push_error": "Couldn’t enable notifications. Try again."
+  },
   "common": {
     "confirm": "Confirm",
     "sending": "Sending...",

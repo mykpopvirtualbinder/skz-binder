@@ -37,6 +37,7 @@ DECLARE
     'user_favorites|SELECT,INSERT,UPDATE,DELETE|authenticated',
     'notifications|SELECT,INSERT,UPDATE,DELETE|authenticated',
     'fanzone_notifications|SELECT,INSERT,UPDATE,DELETE|authenticated',
+    'push_subscriptions|SELECT,INSERT,UPDATE,DELETE|authenticated',
 
     -- Binder
     'binders|SELECT,INSERT,UPDATE,DELETE|authenticated',

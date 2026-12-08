@@ -23,12 +23,15 @@ import { getThemeUnlockCost, isVipThemeKey, normalizeThemeId, unlockKeyForTheme 
 import { persistTheme } from "@/lib/theme-persist";
 import Footer from "../components/footer";
 import Header from "../components/header"; // 👈 Añadido el Header
+import PushNotificationsCard from "../components/PushNotificationsCard";
+import { requestAddToHomeScreen } from "../components/AddToHomeScreen";
 import {
   MapPin, Phone, Calendar, Bell, Ban, BookOpen, Boxes, Heart, Home,
   MessageCircle, ShieldAlert, Sparkles, User, Settings, Minus, Plus,
   Camera, X, Wallet, TrendingUp, CheckCheck, Trash2,
   Loader2, Mail, MailOpen, Send, ImageIcon, Crown, Star,
-  Languages, RefreshCw, AlertTriangle, Repeat2, PenLine, LayoutDashboard, ExternalLink
+  Languages, RefreshCw, AlertTriangle, Repeat2, PenLine, LayoutDashboard, ExternalLink,
+  Smartphone
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useGlobal } from "../context/GlobalContext";
@@ -3286,6 +3289,33 @@ function MePageContent() {
                 {!profile?.is_premium && !isAdmin && (
                   <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "6px", fontWeight: 600 }}>{t("me.settings.theme_vip_hint")}</p>
                 )}
+              </div>
+
+              <PushNotificationsCard />
+
+              <div style={{ marginBottom: "20px" }}>
+                <button
+                  type="button"
+                  onClick={() => requestAddToHomeScreen()}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 8,
+                    padding: "12px 14px",
+                    borderRadius: 14,
+                    border: "1px solid var(--color-border)",
+                    background: "var(--bg-soft)",
+                    color: "var(--text-main)",
+                    fontWeight: 900,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Smartphone size={16} color="var(--color-primary)" />
+                  {t("pwa.install_settings_cta")}
+                </button>
               </div>
 
               <div style={{ marginBottom: "20px" }}>

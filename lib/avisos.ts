@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { dispatchWebPush } from "@/lib/push-client";
 
 /** Resuelve qué fila del mercado enlazar (photocard = item_id numérico; merch = uuid de user_merch_statuses). */
 async function marketNotificationMetadata(
@@ -111,6 +112,14 @@ export const avisarFavoritos = async (
         ).error;
       }
       if (errBell) throw errBell;
+
+      void dispatchWebPush({
+        userIds: filtered.map((f: { follower_id: string }) => f.follower_id),
+        title: "My K-pop Binder",
+        body: content,
+        url: "/me?tab=notices",
+        tag: bellType,
+      });
     }
   } catch (error) {
     // En producción es mejor solo loguear el error real
