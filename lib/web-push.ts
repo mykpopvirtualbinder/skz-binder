@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { createServiceRoleClient } from "@/lib/supabase-admin";
 
 export type PushPayload = {
