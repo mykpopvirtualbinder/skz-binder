@@ -59,7 +59,7 @@ export async function GET(req: Request) {
 
   try {
     const admin = createServiceRoleClient();
-    const versions = new Set<string>();
+    const versionCounts = new Map<string, number>();
     let from = 0;
     while (from < 20000) {
       const { data, error } = await admin
@@ -70,13 +70,31 @@ export async function GET(req: Request) {
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       for (const row of data ?? []) {
         const version = String(row.version ?? "").trim();
-        if (version) versions.add(version);
+        if (!version) continue;
+        versionCounts.set(version, (versionCounts.get(version) || 0) + 1);
       }
       if (!data || data.length < 1000) break;
       from += 1000;
     }
-    const list = [...versions].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true }));
-    return NextResponse.json({ versions: list });
+
+    const nameBySlug = new Map<string, string>();
+    const { data: versionRows } = await admin.from("versions").select("slug, name").eq("album_id", albumId);
+    for (const row of versionRows ?? []) {
+      const slug = String(row.slug ?? "").trim();
+      const name = String(row.name ?? "").trim();
+      if (slug) {
+        if (name) nameBySlug.set(slug, name);
+        if (!versionCounts.has(slug)) versionCounts.set(slug, 0);
+      }
+    }
+
+    const list = [...versionCounts.keys()].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base", numeric: true }));
+    const folders = list.map((slug) => ({
+      slug,
+      name: nameBySlug.get(slug) || slug,
+      items: versionCounts.get(slug) || 0,
+    }));
+    return NextResponse.json({ versions: list, folders });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "No se pudieron leer las carpetas.";
     return NextResponse.json({ error: msg }, { status: 500 });

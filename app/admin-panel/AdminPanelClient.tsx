@@ -362,6 +362,8 @@ const [menuEstadoDenuncia, setMenuEstadoDenuncia] = useState(false);
     album_id: "",
     album_name: "",
     album_slug: "",
+    /** "" | "__new__" | slug de carpeta existente */
+    folder_pick: "",
     version: "",
     version_name: "",
     type: "photocards",
@@ -369,7 +371,7 @@ const [menuEstadoDenuncia, setMenuEstadoDenuncia] = useState(false);
   const [pieceFiles, setPieceFiles] = useState<File[]>([]);
   const [pieceFileKey, setPieceFileKey] = useState(0);
   const pieceDirInputRef = useRef<HTMLInputElement | null>(null);
-  const [pieceVersions, setPieceVersions] = useState<string[]>([]);
+  const [pieceFolders, setPieceFolders] = useState<{ slug: string; name: string; items: number }[]>([]);
   const [pieceStatus, setPieceStatus] = useState("");
   const [merchForm, setMerchForm] = useState({
     group_id: "",
@@ -1953,7 +1955,7 @@ const levantarSancion = async (userId: string, ticketId: string) => {
   useEffect(() => {
     const albumId = Number(pieceForm.album_id);
     if (!Number.isFinite(albumId) || albumId <= 0) {
-      setPieceVersions([]);
+      setPieceFolders([]);
       return;
     }
     let cancel = false;
@@ -1961,10 +1963,31 @@ const levantarSancion = async (userId: string, ticketId: string) => {
       try {
         const h = await catalogAuthHeaders();
         const res = await fetch(`/api/admin/catalog-item?album_id=${albumId}`, { headers: h });
-        const json = (await res.json().catch(() => ({}))) as { versions?: string[] };
-        if (!cancel && res.ok) setPieceVersions(json.versions || []);
+        const json = (await res.json().catch(() => ({}))) as {
+          versions?: string[];
+          folders?: { slug?: string; name?: string; items?: number }[];
+        };
+        if (cancel || !res.ok) return;
+        if (Array.isArray(json.folders) && json.folders.length) {
+          setPieceFolders(
+            json.folders
+              .map((folder) => ({
+                slug: String(folder.slug || "").trim(),
+                name: String(folder.name || folder.slug || "").trim(),
+                items: Number(folder.items) || 0,
+              }))
+              .filter((folder) => folder.slug),
+          );
+          return;
+        }
+        setPieceFolders(
+          (json.versions || [])
+            .map((slug) => String(slug || "").trim())
+            .filter(Boolean)
+            .map((slug) => ({ slug, name: slug, items: 0 })),
+        );
       } catch {
-        if (!cancel) setPieceVersions([]);
+        if (!cancel) setPieceFolders([]);
       }
     })();
     return () => {
@@ -2044,7 +2067,13 @@ const levantarSancion = async (userId: string, ticketId: string) => {
       showAlert(tr("Catálogo"), tr("Elige un álbum."));
       return;
     }
-    if (!pieceForm.version.trim()) {
+    if (!pieceForm.folder_pick) {
+      showAlert(tr("Catálogo"), tr("Elige una carpeta."));
+      return;
+    }
+    const versionSlug =
+      pieceForm.folder_pick === "__new__" ? pieceForm.version.trim() : pieceForm.folder_pick.trim();
+    if (!versionSlug) {
       showAlert(tr("Catálogo"), tr("Escribe el nombre de la carpeta."));
       return;
     }
@@ -2076,7 +2105,7 @@ const levantarSancion = async (userId: string, ticketId: string) => {
           album_id: pieceForm.album_id === "__new__" ? "" : pieceForm.album_id,
           album_name: pieceForm.album_id === "__new__" ? pieceForm.album_name.trim() : "",
           album_slug: pieceForm.album_id === "__new__" ? pieceForm.album_slug.trim() : "",
-          version: pieceForm.version,
+          version: versionSlug,
           version_name: pieceForm.version_name.trim(),
           type: pieceForm.type,
           files: uploaded,
@@ -2093,6 +2122,10 @@ const levantarSancion = async (userId: string, ticketId: string) => {
       if (json.album?.id) {
         setCatalogAlbums((prev) => (prev.some((album) => Number(album.id) === Number(json.album?.id)) ? prev : [...prev, json.album]));
         setPieceForm((prev) => ({ ...prev, album_id: String(json.album?.id), album_name: "", album_slug: "" }));
+      }
+      // Tras crear carpeta nueva, deja seleccionada la carpeta real para siguientes subidas.
+      if (pieceForm.folder_pick === "__new__") {
+        setPieceForm((prev) => ({ ...prev, folder_pick: versionSlug, version: versionSlug }));
       }
       const done = tr("Set en el stock: {created} fichas nuevas. {skipped} ya estaban.", {
         created: String(json.created ?? 0),
@@ -4793,7 +4826,7 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
                 `}</style>
                 <h3 style={{ margin: 0, color: "var(--color-primary)", fontWeight: 900, fontSize: 16 }}>{tr("Subir un set")}</h3>
                 <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)", fontWeight: 600, lineHeight: 1.5 }}>
-                  {tr("Elige el grupo y el álbum, o crea un álbum y una carpeta que todavía no existan. Luego sube todos los archivos a la vez: 001-front-bang-chan.png se empareja con 009-back-bang-chan.png. Máximo 8 MB por imagen.")}
+                  {tr("Elige grupo, álbum y carpeta (existente o nueva). Luego sube todos los archivos a la vez: 001-front-bang-chan.png se empareja con 009-back-bang-chan.png. Si la ficha ya existe en esa carpeta, se salta. Máximo 8 MB por imagen.")}
                 </p>
                 <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr", gap: 12 }}>
                   <div>
@@ -4802,7 +4835,18 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
                       className="admin-catalog-select"
                       style={inputStyle}
                       value={pieceForm.group_id}
-                      onChange={(e) => setPieceForm({ group_id: e.target.value, album_id: "", album_name: "", album_slug: "", version: "", version_name: "", type: pieceForm.type })}
+                      onChange={(e) =>
+                        setPieceForm({
+                          group_id: e.target.value,
+                          album_id: "",
+                          album_name: "",
+                          album_slug: "",
+                          folder_pick: "",
+                          version: "",
+                          version_name: "",
+                          type: pieceForm.type,
+                        })
+                      }
                     >
                       <option value="">{tr("Elige un grupo")}</option>
                       {[...catalogGroups]
@@ -4818,7 +4862,18 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
                       className="admin-catalog-select"
                       style={inputStyle}
                       value={pieceForm.album_id}
-                      onChange={(e) => setPieceForm((p) => ({ ...p, album_id: e.target.value, album_name: e.target.value === "__new__" ? p.album_name : "", album_slug: e.target.value === "__new__" ? p.album_slug : "" }))}
+                      onChange={(e) => {
+                        const nextAlbum = e.target.value;
+                        setPieceForm((p) => ({
+                          ...p,
+                          album_id: nextAlbum,
+                          album_name: nextAlbum === "__new__" ? p.album_name : "",
+                          album_slug: nextAlbum === "__new__" ? p.album_slug : "",
+                          folder_pick: nextAlbum === "__new__" ? "__new__" : "",
+                          version: "",
+                          version_name: "",
+                        }));
+                      }}
                     >
                       <option value="">{tr("Elige un álbum")}</option>
                       <option value="__new__">{tr("Álbum nuevo")}</option>
@@ -4854,29 +4909,69 @@ style={{ background: "var(--bg-soft)", color: "var(--color-primary)", border: "1
                     </div>
                   )}
                   <div>
-                    <label style={labelStyle}>{tr("Carpeta (nombre interno)")}</label>
-                    <input
+                    <label style={labelStyle}>{tr("Carpeta")}</label>
+                    <select
+                      className="admin-catalog-select"
                       style={inputStyle}
-                      list="catalog-version-list"
-                      value={pieceForm.version}
-                      onChange={(e) => setPieceForm((p) => ({ ...p, version: e.target.value }))}
-                      placeholder="soundwave-offline-ld-2"
-                    />
-                    <datalist id="catalog-version-list">
-                      {pieceVersions.map((version) => (
-                        <option key={version} value={version} />
-                      ))}
-                    </datalist>
+                      value={pieceForm.folder_pick}
+                      disabled={!pieceForm.album_id}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === "__new__") {
+                          setPieceForm((p) => ({ ...p, folder_pick: "__new__", version: "", version_name: "" }));
+                          return;
+                        }
+                        const folder = pieceFolders.find((row) => row.slug === next);
+                        setPieceForm((p) => ({
+                          ...p,
+                          folder_pick: next,
+                          version: next,
+                          version_name: folder?.name && folder.name !== next ? folder.name : "",
+                        }));
+                      }}
+                    >
+                      <option value="">{!pieceForm.album_id ? tr("Primero elige un álbum") : tr("Elige una carpeta")}</option>
+                      <option value="__new__">{tr("Carpeta nueva")}</option>
+                      {pieceForm.album_id !== "__new__"
+                        ? pieceFolders.map((folder) => (
+                            <option key={folder.slug} value={folder.slug}>
+                              {folder.name}
+                              {folder.name !== folder.slug ? ` (${folder.slug})` : ""}
+                              {folder.items ? ` · ${tr("{n} fichas", { n: String(folder.items) })}` : ""}
+                            </option>
+                          ))
+                        : null}
+                    </select>
                   </div>
-                  <div>
-                    <label style={labelStyle}>{tr("Nombre bonito de la carpeta")}</label>
-                    <input
-                      style={inputStyle}
-                      value={pieceForm.version_name}
-                      onChange={(e) => setPieceForm((p) => ({ ...p, version_name: e.target.value }))}
-                      placeholder={tr("Ej: Soundwave Offline LD 2")}
-                    />
-                  </div>
+                  {pieceForm.folder_pick === "__new__" && (
+                    <div>
+                      <label style={labelStyle}>{tr("Carpeta (nombre interno)")}</label>
+                      <input
+                        style={inputStyle}
+                        value={pieceForm.version}
+                        onChange={(e) => setPieceForm((p) => ({ ...p, version: e.target.value }))}
+                        placeholder="soundwave-offline-ld-2"
+                      />
+                    </div>
+                  )}
+                  {pieceForm.folder_pick === "__new__" && (
+                    <div>
+                      <label style={labelStyle}>{tr("Nombre bonito de la carpeta")}</label>
+                      <input
+                        style={inputStyle}
+                        value={pieceForm.version_name}
+                        onChange={(e) => setPieceForm((p) => ({ ...p, version_name: e.target.value }))}
+                        placeholder={tr("Ej: Soundwave Offline LD 2")}
+                      />
+                    </div>
+                  )}
+                  {pieceForm.folder_pick && pieceForm.folder_pick !== "__new__" ? (
+                    <div style={{ gridColumn: isMobile ? undefined : "1 / -1" }}>
+                      <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)", fontWeight: 600, lineHeight: 1.45 }}>
+                        {tr("Vas a añadir a una carpeta que ya existe. Las photocards/POBs/inclusiones que ya estén en esa carpeta (mismo miembro y tipo) no se duplican: se saltan.")}
+                      </p>
+                    </div>
+                  ) : null}
                   <div>
                     <label style={labelStyle}>{tr("Tipo")}</label>
                     <select className="admin-catalog-select" style={inputStyle} value={pieceForm.type} onChange={(e) => setPieceForm((p) => ({ ...p, type: e.target.value }))}>
