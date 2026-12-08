@@ -4,6 +4,8 @@ import { Resend } from "resend";
 import { createServiceRoleClient } from "@/lib/supabase-admin";
 import { SITE_ADMIN_EMAIL } from "@/lib/admin-emails";
 import { SIGNATURE_URL, signatureHtml } from "@/lib/mail-signature";
+import { SITE_ADMIN_USER_ID } from "@/lib/site-admin-stock";
+import { sendWebPushToUsers } from "@/lib/web-push";
 
 const KINDS = {
   denuncia: { table: "denuncias", title: "Nueva denuncia" },
@@ -51,11 +53,21 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
 
-    const resendKey = process.env.RESEND_API_KEY;
-    if (!resendKey) return NextResponse.json({ ok: true, mailed: false });
-
     const who = row.email || row.user_id || row.reporter_id || "anónimo";
     const detail = String(row.motivo || row.asunto || row.mensaje || `PC #${row.item_id || ""} ${row.face || ""}`).slice(0, 500);
+
+    const panelTab =
+      kind === "denuncia" ? "denuncias" : kind === "aportacion" ? "aportaciones" : "buzon";
+    void sendWebPushToUsers([SITE_ADMIN_USER_ID], {
+      title: spec.title,
+      body: detail.slice(0, 140) || String(who),
+      url: `/admin-panel?tab=${panelTab}`,
+      tag: `admin-${kind}`,
+    }).catch(() => null);
+
+    const resendKey = process.env.RESEND_API_KEY;
+    if (!resendKey) return NextResponse.json({ ok: true, mailed: false, pushed: true });
+
     const resend = new Resend(resendKey);
     const { error } = await resend.emails.send({
       from: `MyKpopBinder <${SITE_ADMIN_EMAIL}>`,
@@ -69,8 +81,8 @@ export async function POST(req: Request) {
         ${signatureHtml(SIGNATURE_URL)}
       </div>`,
     });
-    if (error) return NextResponse.json({ ok: true, mailed: false, warning: error.message });
-    return NextResponse.json({ ok: true, mailed: true });
+    if (error) return NextResponse.json({ ok: true, mailed: false, pushed: true, warning: error.message });
+    return NextResponse.json({ ok: true, mailed: true, pushed: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error";
     return NextResponse.json({ error: message }, { status: 500 });

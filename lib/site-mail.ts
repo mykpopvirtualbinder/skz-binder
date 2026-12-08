@@ -516,6 +516,21 @@ export async function storeIncoming(raw: Buffer, envelopeTo: string) {
   }
   if (inserted.error || !inserted.data) throw new Error(inserted.error?.message || "No se ha podido guardar el correo.");
   if (parsedFiles.length) await persistAttachments(inserted.data.id, parsedFiles);
+
+  try {
+    const { SITE_ADMIN_USER_ID } = await import("@/lib/site-admin-stock");
+    const { sendWebPushToUsers } = await import("@/lib/web-push");
+    const subject = (mail.subject || "(sin asunto)").replace(/[\r\n\0]/g, "").trim().slice(0, 80);
+    const from = (mail.from?.text || "").slice(0, 80);
+    await sendWebPushToUsers([SITE_ADMIN_USER_ID], {
+      title: "Nuevo correo",
+      body: from ? `${from}: ${subject}` : subject,
+      url: "/admin-panel?tab=correo",
+      tag: "admin-email",
+    });
+  } catch {
+    /* push opcional */
+  }
 }
 
 const MAX_INBOUND_BYTES = 18_000_000;

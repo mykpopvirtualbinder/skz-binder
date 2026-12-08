@@ -25,6 +25,7 @@ import Footer from "../components/footer";
 import Header from "../components/header"; // 👈 Añadido el Header
 import PushNotificationsCard from "../components/PushNotificationsCard";
 import { requestAddToHomeScreen } from "../components/AddToHomeScreen";
+import { dispatchWebPush } from "@/lib/push-client";
 import {
   MapPin, Phone, Calendar, Bell, Ban, BookOpen, Boxes, Heart, Home,
   MessageCircle, ShieldAlert, Sparkles, User, Settings, Minus, Plus,
@@ -1523,6 +1524,7 @@ function MePageContent() {
           return;
         }
       }
+      const chatBody = replyText.trim() || (finalImgUrl ? "📷 Imagen" : "Nuevo mensaje");
       const { data: newMsg, error } = await supabase.from("notifications").insert({
         user_id: activeChatUser.id,
         sender_id: authData.user.id,
@@ -1533,6 +1535,13 @@ function MePageContent() {
       }).select().single();
       if (error) throw error;
       if (newMsg) setChatHistory(prev => [...prev, newMsg]);
+      void dispatchWebPush({
+        userIds: [activeChatUser.id],
+        title: profile.display_name || "My K-pop Binder",
+        body: chatBody,
+        url: `/me?tab=notices&u=${authData.user.id}`,
+        tag: "wtt_message",
+      });
       setReplyText(""); setReplyImage(null); setReplyImagePreview(null);
     } catch (e: any) {
       showAlert("Error", e.message);
