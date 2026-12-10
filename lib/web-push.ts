@@ -48,7 +48,8 @@ async function sendOne(sub: SubRow, payload: PushPayload): Promise<boolean> {
         title: payload.title,
         body: payload.body,
         url: payload.url || "/me?tab=notices",
-        tag: payload.tag || "mkb-notice",
+        // Tag único por push para apilar avisos y alimentar la burbuja del icono.
+        tag: payload.tag || `mkb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       }),
       { TTL: 60 * 60 * 12 },
     );

@@ -20,6 +20,36 @@ export async function ensureServiceWorker(): Promise<ServiceWorkerRegistration |
   }
 }
 
+/** Sincroniza la burbuja del icono PWA con las notificaciones pendientes. */
+export async function syncAppBadge(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const reg = await ensureServiceWorker();
+    const ready = reg || (await navigator.serviceWorker.ready.catch(() => null));
+    if (ready?.active) {
+      ready.active.postMessage({ type: "sync-app-badge" });
+    }
+    if (!("setAppBadge" in navigator) || !("clearAppBadge" in navigator)) return;
+    const notes = ready ? await ready.getNotifications() : [];
+    if (notes.length > 0) await navigator.setAppBadge(notes.length);
+    else await navigator.clearAppBadge();
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function clearAppBadge(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const reg = await ensureServiceWorker();
+    const ready = reg || (await navigator.serviceWorker.ready.catch(() => null));
+    if (ready?.active) ready.active.postMessage({ type: "clear-app-badge" });
+    if ("clearAppBadge" in navigator) await navigator.clearAppBadge();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function notificationPermission(): NotificationPermission | "unsupported" {
   if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
   return Notification.permission;
@@ -112,6 +142,7 @@ export async function disableWebPush(): Promise<{ ok: boolean }> {
       body: JSON.stringify({ endpoint }),
     }).catch(() => null);
   }
+  await clearAppBadge();
   return { ok: true };
 }
 
