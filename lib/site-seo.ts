@@ -10,9 +10,12 @@ export const SITE_DESCRIPTION =
 export const SITE_OG_IMAGE = "/opengraph-image";
 export const SITE_LOCALE = "es_ES";
 
-/** Código de Google Search Console (meta tag). Vercel: GOOGLE_SITE_VERIFICATION */
+/** Código público de Google Search Console (meta tag). No es secreto: va en el HTML. */
 export function getGoogleSiteVerification(): string | undefined {
-  const raw = process.env.GOOGLE_SITE_VERIFICATION?.trim() || process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  const raw =
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() ||
+    process.env.GOOGLE_SITE_VERIFICATION?.trim() ||
+    "RgSjRmeWkxxldTVL3yZL-MGBmbFxshvBHC-UikOJj6g";
   return raw || undefined;
 }
 
