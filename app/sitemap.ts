@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site-seo";
 
+/** Solo URLs canónicas indexables (200, públicas). */
 const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/library", priority: 0.9, changeFrequency: "daily" },
@@ -11,8 +12,9 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
   { path: "/shop", priority: 0.7, changeFrequency: "weekly" },
   { path: "/fanart", priority: 0.7, changeFrequency: "weekly" },
   { path: "/fanzone", priority: 0.7, changeFrequency: "daily" },
-  { path: "/guia", priority: 0.6, changeFrequency: "monthly" },
-  { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
+  { path: "/guia", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/faq", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/about", priority: 0.6, changeFrequency: "monthly" },
   { path: "/artista-del-mes", priority: 0.5, changeFrequency: "monthly" },
   { path: "/terms", priority: 0.3, changeFrequency: "yearly" },
   { path: "/privacy", priority: 0.3, changeFrequency: "yearly" },
@@ -23,10 +25,8 @@ const PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Si
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
   return PAGES.map((page) => ({
     url: `${SITE_URL}${page.path === "/" ? "" : page.path}`,
-    lastModified,
     changeFrequency: page.changeFrequency,
     priority: page.priority,
   }));

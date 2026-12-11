@@ -459,6 +459,12 @@
   "footer": {
     "brand": "MY KPOP BINDER",
     "description": "Tu rincón digital para organizar, comprar y tradear tus photocards favoritas de la forma más eficiente.",
+    "explore_title": "EXPLORAR",
+    "library": "Biblioteca",
+    "albums": "Álbumes",
+    "market": "Market",
+    "merch": "Merch",
+    "binders": "Binders",
     "legal_title": "LEGAL",
     "terms": "Términos y Condiciones",
     "community_rules": "Normas de la Comunidad",
@@ -471,7 +477,7 @@
     "guide": "Guía de uso",
     "faq": "Preguntas Frecuentes",
     "report_abuse": "Reportar Abuso (DSA)",
-    "about": "About us",
+    "about": "Quiénes somos",
     "copyright_text": "My Kpop Binder. Hecho por fans para fans."
   },
   "artist_month": {

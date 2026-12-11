@@ -110,6 +110,7 @@ function albumSidecarMockPcRewrites() {
  * en disco las cartas están en `albums/<región>/<álbum>/photocards/…`.
  */
 const ALT_SITE_HOSTS = [
+  "mykpopbinder.com",
   "mykpopbinder.es",
   "www.mykpopbinder.es",
   "mykpopbinder.eu",

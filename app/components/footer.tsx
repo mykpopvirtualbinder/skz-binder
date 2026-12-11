@@ -78,6 +78,15 @@ export default function Footer() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
+          <span className="site-footer-title" data-nav="library" style={footerColumnTitle}>{t("footer.explore_title")}</span>
+          <a href="/library" className="site-footer-link" data-nav="library" style={footerLinkStyle}>{t("footer.library")}</a>
+          <a href="/albums" className="site-footer-link" data-nav="albums" style={footerLinkStyle}>{t("footer.albums")}</a>
+          <a href="/market" className="site-footer-link" data-nav="market" style={footerLinkStyle}>{t("footer.market")}</a>
+          <a href="/merch" className="site-footer-link" data-nav="merch" style={footerLinkStyle}>{t("footer.merch")}</a>
+          <a href="/binders" className="site-footer-link" data-nav="binders" style={footerLinkStyle}>{t("footer.binders")}</a>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column" }}>
           <span className="site-footer-title" data-nav="albums" style={footerColumnTitle}>{t('footer.legal_title')}</span>
           <a href="/terms" className="site-footer-link" data-nav="albums" style={footerLinkStyle}>{t('footer.terms')}</a>
           <a href="/community-rules" className="site-footer-link" data-nav="fanzone" style={footerLinkStyle}>{t('footer.community_rules')}</a>

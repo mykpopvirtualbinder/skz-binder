@@ -1,10 +1,22 @@
-import type { Metadata } from "next";
+import { BreadcrumbJsonLd } from "../components/SiteJsonLd";
+import { pageMeta } from "@/lib/site-seo";
 
-export const metadata: Metadata = {
-  title: "About us · My K-pop Binder",
-  description: "The story behind MyKpopBinder, written by the three fans who built it.",
-};
+export const metadata = pageMeta(
+  "/about",
+  "Quiénes somos",
+  "La historia de My K-pop Binder: tres fans que construyeron un binder digital de photocards K-pop para la comunidad.",
+);
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Inicio", path: "/" },
+          { name: "Quiénes somos", path: "/about" },
+        ]}
+      />
+      {children}
+    </>
+  );
 }

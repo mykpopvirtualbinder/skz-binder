@@ -460,6 +460,12 @@
   "footer": {
     "brand": "MY KPOP BINDER",
     "description": "Your digital corner to organize, buy, and trade your favorite photocards in the most efficient way.",
+    "explore_title": "EXPLORE",
+    "library": "Library",
+    "albums": "Albums",
+    "market": "Market",
+    "merch": "Merch",
+    "binders": "Binders",
     "legal_title": "LEGAL",
     "terms": "Terms and Conditions",
     "community_rules": "Community Rules",

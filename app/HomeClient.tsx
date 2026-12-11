@@ -204,6 +204,35 @@ function HomeContent() {
           padding: isMobile ? "16px 16px 24px" : "40px",
         }}
       >
+        <header style={{ marginBottom: isMobile ? 22 : 28, textAlign: isMobile ? "center" : "left" }}>
+          <h1
+            className="tan-font"
+            style={{
+              margin: 0,
+              fontSize: isMobile ? 28 : 40,
+              lineHeight: 1.05,
+              color: "var(--text-heading)",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Binder digital de photocards K-pop
+          </h1>
+          <p
+            style={{
+              margin: "12px 0 0",
+              maxWidth: 720,
+              fontSize: isMobile ? 14 : 16,
+              fontWeight: 700,
+              lineHeight: 1.55,
+              color: "var(--text-muted)",
+              marginLeft: isMobile ? "auto" : 0,
+              marginRight: isMobile ? "auto" : 0,
+            }}
+          >
+            Organiza tu colección, completa álbumes e inclusiones, y compra, vende o intercambia (WTS/WTT) con otros fans en My K-pop Binder.
+          </p>
+        </header>
+
         {/* === BANNERS PRINCIPALES === */}
         <div style={{ display: "flex", flexDirection: "column", gap: "20px", marginBottom: "40px" }}>
           
@@ -399,6 +428,57 @@ function HomeContent() {
             ))}
           </div>
         </div>
+
+        <section
+          aria-labelledby="home-seo-explore"
+          style={{
+            marginTop: 10,
+            marginBottom: 20,
+            padding: isMobile ? "18px 16px" : "22px 24px",
+            borderRadius: 20,
+            border: "1px solid var(--color-border)",
+            background: "var(--bg-card)",
+          }}
+        >
+          <h2 id="home-seo-explore" className="tan-font" style={{ margin: "0 0 10px", fontSize: isMobile ? 20 : 24, color: "var(--text-heading)" }}>
+            Explora My K-pop Binder
+          </h2>
+          <p style={{ margin: "0 0 14px", fontSize: 14, fontWeight: 700, lineHeight: 1.6, color: "var(--text-muted)", maxWidth: 820 }}>
+            Del catálogo al trade: biblioteca de photocards, álbumes e inclusiones, market WTS/WTT, merch, binders digitales, fanart y fanzone. Hecho por fans para fans.
+          </p>
+          <nav aria-label="Enlaces principales" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {[
+              { href: "/library", label: "Biblioteca" },
+              { href: "/albums", label: "Álbumes" },
+              { href: "/market", label: "Market" },
+              { href: "/merch", label: "Merch" },
+              { href: "/binders", label: "Binders" },
+              { href: "/fanart", label: "Fanart" },
+              { href: "/fanzone", label: "Fanzone" },
+              { href: "/guia", label: "Guía" },
+              { href: "/faq", label: "FAQ" },
+            ].map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "8px 14px",
+                  borderRadius: 999,
+                  border: "1px solid var(--color-border)",
+                  background: "var(--bg-soft)",
+                  color: "var(--color-primary)",
+                  textDecoration: "none",
+                  fontWeight: 900,
+                  fontSize: 12,
+                }}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </section>
       </main>
       </AdRailLayout>
 

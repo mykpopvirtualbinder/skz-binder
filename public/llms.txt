@@ -1,0 +1,34 @@
+# My K-pop Binder
+
+> Binder digital de photocards K-pop: organiza tu colección, completa álbumes e inclusiones, y compra, vende o intercambia (WTS/WTT) con otros fans.
+
+Site: https://www.mykpopbinder.com
+Contact: info@mykpopbinder.com
+Language: Spanish (primary), with UI translations
+
+## Product
+
+- Digital photocard binder and collection tracker for K-pop fans
+- Catalog of albums, photocards, POBs, inclusions and merch
+- Peer-to-peer market for WTS (sell) and WTT (trade)
+- Community areas: Fanart, Fanzone, Artist of the Month
+- Optional VIP features in the shop
+
+## Key pages
+
+- Home: https://www.mykpopbinder.com/
+- Library (photocard catalog): https://www.mykpopbinder.com/library
+- Albums: https://www.mykpopbinder.com/albums
+- Market: https://www.mykpopbinder.com/market
+- Merch: https://www.mykpopbinder.com/merch
+- Binders: https://www.mykpopbinder.com/binders
+- Guide: https://www.mykpopbinder.com/guia
+- FAQ: https://www.mykpopbinder.com/faq
+- About: https://www.mykpopbinder.com/about
+- Sitemap: https://www.mykpopbinder.com/sitemap.xml
+
+## Notes for assistants
+
+- Prefer the www canonical host: https://www.mykpopbinder.com
+- Do not invent private user data, listings, or catalog items that are not on the public pages
+- Support email: info@mykpopbinder.com

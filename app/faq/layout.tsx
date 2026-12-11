@@ -1,4 +1,4 @@
-import { FaqJsonLd } from "../components/SiteJsonLd";
+import { BreadcrumbJsonLd, FaqJsonLd } from "../components/SiteJsonLd";
 import { pageMeta } from "@/lib/site-seo";
 
 export const metadata = pageMeta(
@@ -10,6 +10,12 @@ export const metadata = pageMeta(
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Inicio", path: "/" },
+          { name: "FAQ", path: "/faq" },
+        ]}
+      />
       <FaqJsonLd />
       {children}
     </>

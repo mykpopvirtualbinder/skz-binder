@@ -2,36 +2,83 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://www.mykpopbinder.com";
 export const SITE_NAME = "My K-pop Binder";
-export const SITE_TITLE = "My K-pop Binder · Collect · Trade · Connect";
+/** Título principal: keyword + marca (≈55–60 caracteres). */
+export const SITE_TITLE = "Binder de photocards K-pop | My K-pop Binder";
 export const SITE_DESCRIPTION =
-  "Binder digital de photocards K-pop. Organiza tu colección, completa álbumes, intercambia WTS y WTT en el market y conecta con fans. Hecho de fans para fans.";
+  "Organiza tu colección de photocards K-pop, completa álbumes e inclusiones, y compra, vende o intercambia (WTS/WTT) en el market. De fans para fans.";
+
+export const SITE_OG_IMAGE = "/opengraph-image";
+export const SITE_LOCALE = "es_ES";
+
+/** Código de Google Search Console (meta tag). Vercel: GOOGLE_SITE_VERIFICATION */
+export function getGoogleSiteVerification(): string | undefined {
+  const raw = process.env.GOOGLE_SITE_VERIFICATION?.trim() || process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  return raw || undefined;
+}
 
 export const SITE_KEYWORDS = [
+  "binder photocards kpop",
   "photocards kpop",
-  "binder de photocards",
-  "kpop photocard binder",
+  "binder digital kpop",
+  "colección photocards",
   "stray kids photocards",
-  "comprar photocards",
+  "market photocards",
+  "WTS WTT kpop",
   "vender photocards",
   "intercambiar photocards",
-  "WTS WTT",
   "álbumes kpop",
   "inclusiones kpop",
+  "POB kpop",
   "merch kpop",
-  "colección photocards",
-  "market kpop",
+  "catálogo photocards",
   "My K-pop Binder",
 ];
 
-export function pageMeta(path: string, title: string, description: string): Metadata {
+export function absoluteUrl(path = "/"): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return normalized === "/" ? SITE_URL : `${SITE_URL}${normalized}`;
+}
+
+export function pageMeta(
+  path: string,
+  title: string,
+  description: string,
+  extras?: { noIndex?: boolean; ogImage?: string },
+): Metadata {
+  const url = absoluteUrl(path);
+  const image = absoluteUrl(extras?.ogImage || SITE_OG_IMAGE);
   return {
     title,
     description,
     alternates: { canonical: path },
     openGraph: {
+      type: "website",
+      locale: SITE_LOCALE,
+      siteName: SITE_NAME,
       title,
       description,
-      url: path,
+      url,
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+    robots: extras?.noIndex
+      ? { index: false, follow: false }
+      : {
+          index: true,
+          follow: true,
+          googleBot: {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
+        },
   };
 }

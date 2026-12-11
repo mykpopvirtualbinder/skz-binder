@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "My K-pop Binder · Collect · Trade · Connect";
+export const alt = "Binder de photocards K-pop | My K-pop Binder";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -23,11 +23,11 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", fontSize: 78, fontWeight: 800, letterSpacing: -2, lineHeight: 1 }}>
           My K-pop Binder
         </div>
-        <div style={{ display: "flex", marginTop: 22, fontSize: 40, fontWeight: 700, color: "#8C659C" }}>
-          Collect · Trade · Connect
+        <div style={{ display: "flex", marginTop: 22, fontSize: 36, fontWeight: 700, color: "#8C659C" }}>
+          Binder digital de photocards K-pop
         </div>
-        <div style={{ display: "flex", marginTop: 28, fontSize: 30, fontWeight: 600, maxWidth: 900, lineHeight: 1.35 }}>
-          Photocards, álbumes y market. De fans para fans.
+        <div style={{ display: "flex", marginTop: 28, fontSize: 28, fontWeight: 600, maxWidth: 920, lineHeight: 1.35 }}>
+          Colección, álbumes, WTS/WTT y comunidad. De fans para fans.
         </div>
       </div>
     ),

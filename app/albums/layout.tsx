@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "../components/SiteJsonLd";
 import { pageMeta } from "@/lib/site-seo";
 
 export const metadata = pageMeta(
@@ -6,5 +7,15 @@ export const metadata = pageMeta(
   "Ediciones, versiones e inclusiones de álbumes K-pop. Mira qué photocard trae cada versión y completa la tuya.",
 );
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Inicio", path: "/" },
+          { name: "Álbumes", path: "/albums" },
+        ]}
+      />
+      {children}
+    </>
+  );
 }
