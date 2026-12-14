@@ -1,0 +1,285 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { canonicalMemberStatName, prettyMemberLabel } from "@/lib/member-labels";
+import { isSiteAdminUser, SITE_ADMIN_USER_ID } from "@/lib/site-admin-stock";
+
+export type RecapSlide =
+  | {
+      kind: "cover";
+      totalCards: number;
+      displayName: string;
+    }
+  | {
+      kind: "top_member";
+      name: string;
+      count: number;
+      pct: number;
+      imageUrl: string | null;
+      matchesBias: boolean;
+    }
+  | {
+      kind: "rotation";
+      members: Array<{ name: string; count: number; imageUrl: string | null }>;
+    }
+  | {
+      kind: "top_group";
+      name: string;
+      count: number;
+      pct: number;
+    }
+  | {
+      kind: "rare";
+      itemName: string;
+      groupName: string | null;
+      member: string | null;
+      imageUrl: string | null;
+      holders: number;
+    }
+  | {
+      kind: "outro";
+      totalCards: number;
+      topMember: string | null;
+    };
+
+type HaveRow = { item_id: number; qty: number };
+type ItemRow = {
+  id: number;
+  name: string | null;
+  image_url: string | null;
+  member: string | null;
+  group_id: number | null;
+  version: string | null;
+};
+
+function skipMemberLabel(pretty: string) {
+  return !pretty || /^(ot8|all|varios|all members)$/i.test(pretty) || /ot8/i.test(pretty);
+}
+
+function biasNames(biasByGroup: Record<string, unknown> | null | undefined): Set<string> {
+  const out = new Set<string>();
+  if (!biasByGroup || typeof biasByGroup !== "object") return out;
+  for (const value of Object.values(biasByGroup)) {
+    const list = Array.isArray(value) ? value : [];
+    for (const raw of list) {
+      const pretty = prettyMemberLabel(String(raw || ""));
+      pretty.split(" · ").forEach((part) => {
+        const name = canonicalMemberStatName(part);
+        if (name && !skipMemberLabel(name)) out.add(name.toLowerCase());
+      });
+    }
+  }
+  return out;
+}
+
+async function fetchAllHave(admin: SupabaseClient, userId: string): Promise<HaveRow[]> {
+  const rows: HaveRow[] = [];
+  const page = 1000;
+  for (let from = 0; ; from += page) {
+    const { data, error } = await admin
+      .from("user_item_statuses")
+      .select("item_id, qty")
+      .eq("user_id", userId)
+      .eq("status", "have")
+      .range(from, from + page - 1);
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+    for (const row of data) {
+      const itemId = Number(row.item_id);
+      const qty = Math.max(1, Number(row.qty) || 1);
+      if (!Number.isFinite(itemId)) continue;
+      rows.push({ item_id: itemId, qty });
+    }
+    if (data.length < page) break;
+  }
+  return rows;
+}
+
+async function fetchItems(admin: SupabaseClient, ids: number[]): Promise<ItemRow[]> {
+  const out: ItemRow[] = [];
+  const chunk = 200;
+  for (let i = 0; i < ids.length; i += chunk) {
+    const slice = ids.slice(i, i + chunk);
+    const { data, error } = await admin
+      .from("items")
+      .select("id, name, image_url, member, group_id, version")
+      .in("id", slice);
+    if (error) throw new Error(error.message);
+    out.push(...((data || []) as ItemRow[]));
+  }
+  return out;
+}
+
+/** Arma las slides del recap para un usuario autenticado. */
+export async function buildCollectionRecap(
+  admin: SupabaseClient,
+  userId: string,
+): Promise<{ slides: RecapSlide[]; empty: boolean }> {
+  if (isSiteAdminUser(userId)) {
+    return {
+      slides: [
+        { kind: "cover", totalCards: 0, displayName: "Admin" },
+        { kind: "outro", totalCards: 0, topMember: null },
+      ],
+      empty: true,
+    };
+  }
+
+  const [{ data: profile }, haveRows] = await Promise.all([
+    admin.from("profiles").select("display_name, bias_by_group").eq("user_id", userId).maybeSingle(),
+    fetchAllHave(admin, userId),
+  ]);
+
+  const displayName = String(profile?.display_name || "MKBees");
+  if (!haveRows.length) {
+    return {
+      slides: [
+        { kind: "cover", totalCards: 0, displayName },
+        { kind: "outro", totalCards: 0, topMember: null },
+      ],
+      empty: true,
+    };
+  }
+
+  const qtyByItem = new Map<number, number>();
+  for (const row of haveRows) {
+    qtyByItem.set(row.item_id, (qtyByItem.get(row.item_id) || 0) + row.qty);
+  }
+  const itemIds = [...qtyByItem.keys()];
+  const items = await fetchItems(admin, itemIds);
+  const itemMap = new Map(items.map((item) => [Number(item.id), item]));
+
+  const byMember = new Map<string, { count: number; imageUrl: string | null }>();
+  const byGroup = new Map<number, number>();
+  let totalCards = 0;
+
+  for (const [itemId, qty] of qtyByItem) {
+    const item = itemMap.get(itemId);
+    if (!item) continue;
+    if (String(item.version || "") === "personal") continue;
+    totalCards += qty;
+    if (item.group_id != null) {
+      const gid = Number(item.group_id);
+      if (Number.isFinite(gid)) byGroup.set(gid, (byGroup.get(gid) || 0) + qty);
+    }
+    const pretty = prettyMemberLabel(item.member);
+    if (skipMemberLabel(pretty)) continue;
+    pretty.split(" · ").forEach((part) => {
+      const name = canonicalMemberStatName(part);
+      if (!name || skipMemberLabel(name)) return;
+      const prev = byMember.get(name) || { count: 0, imageUrl: null };
+      prev.count += qty;
+      if (!prev.imageUrl && item.image_url) prev.imageUrl = item.image_url;
+      byMember.set(name, prev);
+    });
+  }
+
+  const slides: RecapSlide[] = [];
+  slides.push({ kind: "cover", totalCards, displayName });
+
+  const memberRank = [...byMember.entries()].sort((a, b) => b[1].count - a[1].count);
+  const memberTotal = memberRank.reduce((sum, [, v]) => sum + v.count, 0) || totalCards || 1;
+  const biases = biasNames(profile?.bias_by_group as Record<string, unknown> | null);
+
+  if (memberRank[0]) {
+    const [name, info] = memberRank[0];
+    slides.push({
+      kind: "top_member",
+      name,
+      count: info.count,
+      pct: Math.max(1, Math.round((info.count / memberTotal) * 100)),
+      imageUrl: info.imageUrl,
+      matchesBias: biases.has(name.toLowerCase()),
+    });
+  }
+
+  const rotation = memberRank.slice(1, 3).map(([name, info]) => ({
+    name,
+    count: info.count,
+    imageUrl: info.imageUrl,
+  }));
+  if (rotation.length) {
+    slides.push({ kind: "rotation", members: rotation });
+  }
+
+  const groupRank = [...byGroup.entries()].sort((a, b) => b[1] - a[1]);
+  if (groupRank[0] && totalCards > 0) {
+    const [groupId, count] = groupRank[0];
+    const { data: groupRow } = await admin.from("groups").select("name").eq("id", groupId).maybeSingle();
+    const groupName = String(groupRow?.name || "").trim() || `Grupo ${groupId}`;
+    slides.push({
+      kind: "top_group",
+      name: groupName,
+      count,
+      pct: Math.max(1, Math.round((count / totalCards) * 100)),
+    });
+  }
+
+  // Rareza: entre las cards del usuario, la de menor holder_count (>= 1).
+  let holderRows: Array<{ item_id: number; holder_count: number }> = [];
+  {
+    const { data } = await admin
+      .from("item_holder_counts")
+      .select("item_id, holder_count")
+      .in("item_id", itemIds)
+      .gte("holder_count", 1)
+      .order("holder_count", { ascending: true })
+      .limit(40);
+    holderRows = (data || []).map((row) => ({
+      item_id: Number(row.item_id),
+      holder_count: Number(row.holder_count) || 0,
+    }));
+  }
+
+  // Si el cron aún no ha poblado la cache, cuenta al vuelo solo las cards del usuario.
+  if (!holderRows.length && itemIds.length) {
+    const sample = itemIds.slice(0, 80);
+    const live: Array<{ item_id: number; holder_count: number }> = [];
+    for (const itemId of sample) {
+      const { data, error } = await admin
+        .from("user_item_statuses")
+        .select("user_id")
+        .eq("item_id", itemId)
+        .in("status", ["have", "wtt", "wts", "on_its_way", "otw"])
+        .neq("user_id", SITE_ADMIN_USER_ID)
+        .gt("qty", 0)
+        .limit(500);
+      if (error) continue;
+      const unique = new Set((data || []).map((row) => String(row.user_id)));
+      if (unique.size > 0) live.push({ item_id: itemId, holder_count: unique.size });
+    }
+    live.sort((a, b) => a.holder_count - b.holder_count);
+    holderRows = live.slice(0, 40);
+  }
+
+  let rarePick: { item: ItemRow; holders: number } | null = null;
+  for (const row of holderRows) {
+    const item = itemMap.get(Number(row.item_id));
+    if (!item || String(item.version || "") === "personal") continue;
+    if (!item.image_url) continue;
+    rarePick = { item, holders: Number(row.holder_count) || 1 };
+    break;
+  }
+
+  if (rarePick) {
+    let groupName: string | null = null;
+    if (rarePick.item.group_id != null) {
+      const { data: g } = await admin.from("groups").select("name").eq("id", rarePick.item.group_id).maybeSingle();
+      groupName = g?.name ? String(g.name) : null;
+    }
+    slides.push({
+      kind: "rare",
+      itemName: String(rarePick.item.name || "Photocard").trim() || "Photocard",
+      groupName,
+      member: prettyMemberLabel(rarePick.item.member) || null,
+      imageUrl: rarePick.item.image_url,
+      holders: rarePick.holders,
+    });
+  }
+
+  slides.push({
+    kind: "outro",
+    totalCards,
+    topMember: memberRank[0]?.[0] || null,
+  });
+
+  return { slides, empty: totalCards === 0 };
+}

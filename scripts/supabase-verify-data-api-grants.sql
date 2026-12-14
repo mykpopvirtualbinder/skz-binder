@@ -11,6 +11,7 @@
 WITH app_tables AS (
   SELECT unnest(ARRAY[
     'items', 'groups', 'albums', 'versions', 'members', 'merch_items', 'avatars',
+    'item_holder_counts',
     'profiles', 'user_item_statuses', 'user_biases', 'user_vip_unlocks',
     'user_merch_statuses', 'user_favorites', 'notifications', 'fanzone_notifications',
     'push_subscriptions',
@@ -69,6 +70,7 @@ WHERE t.table_schema = 'public'
   AND t.table_type = 'BASE TABLE'
   AND t.table_name NOT IN (
     'items', 'groups', 'albums', 'versions', 'members', 'merch_items', 'avatars',
+    'item_holder_counts',
     'profiles', 'user_item_statuses', 'user_biases', 'user_vip_unlocks',
     'user_merch_statuses', 'user_favorites', 'notifications', 'fanzone_notifications',
     'push_subscriptions',
@@ -91,6 +93,7 @@ ORDER BY t.table_name;
 WITH app_tables AS (
   SELECT unnest(ARRAY[
     'items', 'groups', 'albums', 'versions', 'members', 'merch_items',
+    'item_holder_counts',
     'profiles', 'user_item_statuses', 'user_biases', 'user_vip_unlocks',
     'user_merch_statuses', 'user_favorites', 'notifications', 'fanzone_notifications',
     'push_subscriptions',
@@ -108,7 +111,7 @@ checks AS (
     to_regclass('public.' || quote_ident(a.table_name)) IS NOT NULL AS exists,
     CASE
       WHEN to_regclass('public.' || quote_ident(a.table_name)) IS NULL THEN false
-      WHEN a.table_name IN ('items', 'groups', 'albums', 'versions', 'members', 'artist_wall', 'fanzone_posts', 'fanarts', 'ad_campaigns', 'profiles')
+      WHEN a.table_name IN ('items', 'groups', 'albums', 'versions', 'members', 'artist_wall', 'fanzone_posts', 'fanarts', 'ad_campaigns', 'profiles', 'item_holder_counts')
         THEN has_table_privilege('anon', format('public.%I', a.table_name), 'SELECT')
       ELSE true
     END AS anon_ok,

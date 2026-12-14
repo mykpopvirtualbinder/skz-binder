@@ -24,6 +24,7 @@ import { persistTheme } from "@/lib/theme-persist";
 import Footer from "../components/footer";
 import Header from "../components/header"; // 👈 Añadido el Header
 import PushNotificationsCard from "../components/PushNotificationsCard";
+import CollectionRecap from "../components/CollectionRecap";
 import { requestAddToHomeScreen } from "../components/AddToHomeScreen";
 import { dispatchWebPush } from "@/lib/push-client";
 import {
@@ -630,6 +631,7 @@ function MePageContent() {
   const [marketWtt, setMarketWtt] = useState<any[]>([]);
   const [marketWts, setMarketWts] = useState<any[]>([]);
   const [tab, setTab] = useState<TabKey>("home");
+  const [recapOpen, setRecapOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
 
@@ -2391,7 +2393,30 @@ function MePageContent() {
             <div data-tour="me-home" style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
               <div style={{ display: "grid", gridTemplateColumns: isMobile ? "1fr" : "1.5fr 1fr", gap: "20px" }}>
                 <div className="me-panel-card" style={{ backgroundColor: "var(--bg-card)", padding: "30px", borderRadius: "24px" }}>
-                  <h3 style={{ color: "var(--me-tab-accent)", fontWeight: 900, fontSize: "18px", margin: "0 0 20px 0", display: "flex", alignItems: "center", gap: "10px" }}><Boxes size={20}/> {t('me.my_collection_title')}</h3>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
+                    <h3 style={{ color: "var(--me-tab-accent)", fontWeight: 900, fontSize: "18px", margin: 0, display: "flex", alignItems: "center", gap: "10px" }}><Boxes size={20}/> {t('me.my_collection_title')}</h3>
+                    {!isViewingOtherUser ? (
+                      <button
+                        type="button"
+                        onClick={() => setRecapOpen(true)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 8,
+                          border: "1px solid var(--color-border)",
+                          background: "var(--bg-soft)",
+                          color: "var(--color-primary)",
+                          borderRadius: 999,
+                          padding: "8px 14px",
+                          fontWeight: 900,
+                          fontSize: 12,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Sparkles size={14} /> {t("recap.open")}
+                      </button>
+                    ) : null}
+                  </div>
                   <CollectionSummary counts={collectionCounts} wishlist={stats.wishlist} />
                 </div>
                 <div className="me-panel-card" style={{ backgroundColor: "var(--bg-soft)", padding: "30px", borderRadius: "24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
@@ -3373,6 +3398,10 @@ function MePageContent() {
       )}
 
       <Footer />
+
+      {!isViewingOtherUser ? (
+        <CollectionRecap open={recapOpen} onClose={() => setRecapOpen(false)} />
+      ) : null}
 
       <style jsx global>{`
         @font-face { font-family: 'TanTangkiwood'; src: url('/fonts/tan-tangkiwood-regular.otf') format('opentype'); }

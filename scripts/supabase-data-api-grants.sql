@@ -26,6 +26,7 @@ DECLARE
     'members|SELECT|anon,authenticated',
     'merch_items|SELECT|anon,authenticated',
     'avatars|SELECT|anon,authenticated',
+    'item_holder_counts|SELECT|anon,authenticated',
 
     -- Perfil y colección
     'profiles|SELECT,INSERT,UPDATE,DELETE|authenticated',
