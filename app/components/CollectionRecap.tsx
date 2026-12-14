@@ -167,7 +167,11 @@ export default function CollectionRecap({ open, onClose }: Props) {
 
       if (slide.kind === "cover") {
         paintText(t("recap.cover_kicker"), 80, y, 36, kickerColor);
-        y += 90;
+        y += 70;
+        for (let i = 0; i < Math.min(4, slide.imageUrls.length); i += 1) {
+          await drawImageRounded(slide.imageUrls[i], 80 + i * 180, y, 160, 210);
+        }
+        y += slide.imageUrls.length ? 260 : 40;
         for (const line of wrap(t("recap.cover_title"), width - 160, 72)) {
           paintText(line, 80, y, 72, titleColor, "900");
           y += 88;
@@ -213,7 +217,16 @@ export default function CollectionRecap({ open, onClose }: Props) {
         }
       } else if (slide.kind === "top_group") {
         paintText(t("recap.group_kicker"), 80, y, 34, kickerColor);
-        y += 100;
+        y += 70;
+        for (let i = 0; i < Math.min(4, slide.imageUrls.length); i += 1) {
+          await drawImageRounded(slide.imageUrls[i], 80 + i * 180, y, 160, 210);
+        }
+        if (!slide.imageUrls.length && slide.imageUrl) {
+          await drawImageRounded(slide.imageUrl, (width - 420) / 2, y, 420, 560);
+          y += 400;
+        } else {
+          y += slide.imageUrls.length ? 260 : 40;
+        }
         for (const line of wrap(fillTemplate(t("recap.group_title"), { name: slide.name }), width - 160, 70)) {
           paintText(line, 80, y, 70, titleColor, "900");
           y += 86;
@@ -224,11 +237,6 @@ export default function CollectionRecap({ open, onClose }: Props) {
         paintText(t("recap.rare_kicker"), 80, y, 34, "#5c3310");
         y += 70;
         if (slide.imageUrl) await drawImageRounded(slide.imageUrl, (width - 620) / 2, y, 620, 780);
-        ctx.fillStyle = "rgba(255,255,255,0.95)";
-        ctx.beginPath();
-        ctx.roundRect(140, y + 40, 500, 90, 24);
-        ctx.fill();
-        paintText(t("recap.rare_bubble"), 160, y + 95, 28, "#2a1608", "800");
         y += 860;
         const meta = [slide.groupName, slide.member].filter(Boolean).join(" · ");
         if (meta) paintText(meta, 80, y, 32, "#5c3310", "700");
@@ -240,7 +248,11 @@ export default function CollectionRecap({ open, onClose }: Props) {
         paintText(t("recap.rare_footer"), 80, y + 20, 36, "#5c3310", "700");
       } else if (slide.kind === "outro") {
         paintText(t("recap.outro_kicker"), 80, y, 34, kickerColor);
-        y += 100;
+        y += 80;
+        for (let i = 0; i < Math.min(4, slide.imageUrls.length); i += 1) {
+          await drawImageRounded(slide.imageUrls[i], 80 + i * 180, y, 160, 210);
+        }
+        y += 260;
         for (const line of wrap(t("recap.outro_title"), width - 160, 72)) {
           paintText(line, 80, y, 72, titleColor, "900");
           y += 88;
@@ -434,6 +446,29 @@ export default function CollectionRecap({ open, onClose }: Props) {
             {t("recap.next")} <ChevronRight size={18} />
           </button>
         </div>
+        <style jsx global>{`
+          @keyframes recapFloat {
+            0%, 100% { translate: 0 0; }
+            50% { translate: 0 -6px; }
+          }
+          @keyframes recapSlideIn {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          @keyframes recapPulseSoft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.82; }
+          }
+          @keyframes recapSparkle {
+            0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+            50% { transform: scale(1.15) rotate(12deg); opacity: 1; }
+          }
+          .recap-slide-in { animation: recapSlideIn 0.45s ease both; }
+          .recap-float { animation: recapFloat 3.2s ease-in-out infinite; }
+          .recap-pulse-soft { animation: recapPulseSoft 2.8s ease-in-out infinite; }
+          .recap-sparkle { animation: recapSparkle 2.4s ease-in-out infinite; }
+          .recap-fan .recap-float { animation-name: recapFloat; }
+        `}</style>
       </div>
     </div>
   );
@@ -455,6 +490,50 @@ const navBtn: CSSProperties = {
   opacity: 1,
 };
 
+function PhotoFan({ urls, accent = "#c8f56a" }: { urls: string[]; accent?: string }) {
+  const list = urls.filter(Boolean).slice(0, 5);
+  if (!list.length) return null;
+  return (
+    <div className="recap-fan" style={{ position: "relative", height: 170, margin: "6px 0 4px" }}>
+      {list.map((url, i) => {
+        const mid = (list.length - 1) / 2;
+        const rot = (i - mid) * 10;
+        const x = (i - mid) * 38;
+        return (
+          <div
+            key={`${url}-${i}`}
+            className="recap-float"
+            style={{
+              position: "absolute",
+              left: `calc(50% + ${x}px)`,
+              top: 8,
+              width: 92,
+              height: 120,
+              transform: `translateX(-50%) rotate(${rot}deg)`,
+              animationDelay: `${i * 0.12}s`,
+              zIndex: i + 1,
+            }}
+          >
+            <img
+              src={url}
+              alt=""
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                borderRadius: 14,
+                border: `2px solid ${accent}`,
+                boxShadow: "0 10px 24px rgba(0,0,0,0.35)",
+                display: "block",
+              }}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SlideBody({
   slide,
   t,
@@ -466,23 +545,24 @@ function SlideBody({
 }) {
   if (slide.kind === "cover") {
     return (
-      <div style={{ display: "grid", gap: 18, marginTop: 18 }}>
+      <div className="recap-slide-in" style={{ display: "grid", gap: 18, marginTop: 18 }}>
         <span style={kicker}>{t("recap.cover_kicker")}</span>
-        <h2 style={title}>{t("recap.cover_title")}</h2>
+        <PhotoFan urls={slide.imageUrls} accent="#f6e7a8" />
+        <h2 className="recap-pulse-soft" style={title}>{t("recap.cover_title")}</h2>
         <p style={body}>{fillTemplate(t("recap.cover_sub"), { name: slide.displayName })}</p>
         <p style={{ ...body, color: "#f6e7a8", fontWeight: 900 }}>{fillTemplate(t("recap.cover_total"), { n: slide.totalCards })}</p>
-        <Sparkles size={28} color="#f6e7a8" />
+        <Sparkles className="recap-sparkle" size={28} color="#f6e7a8" />
       </div>
     );
   }
 
   if (slide.kind === "top_member") {
     return (
-      <div style={{ display: "grid", gap: 14, marginTop: 12 }}>
+      <div className="recap-slide-in" style={{ display: "grid", gap: 14, marginTop: 12 }}>
         <span style={kicker}>{t("recap.top_kicker")}</span>
         <div style={{ display: "grid", gridTemplateColumns: slide.imageUrl ? "1.1fr 0.9fr" : "1fr", gap: 12, alignItems: "start" }}>
           {slide.imageUrl ? (
-            <img src={slide.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 18, border: "3px solid #c8f56a" }} />
+            <img className="recap-float" src={slide.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 18, border: "3px solid #c8f56a" }} />
           ) : null}
           <div style={{ background: "rgba(255,255,255,0.95)", color: "#1c1420", borderRadius: 16, padding: "10px 12px", fontWeight: 800, fontSize: 12, alignSelf: "start" }}>
             {t("recap.top_thanks")}
@@ -501,7 +581,7 @@ function SlideBody({
 
   if (slide.kind === "rotation") {
     return (
-      <div style={{ display: "grid", gap: 16, marginTop: 18 }}>
+      <div className="recap-slide-in" style={{ display: "grid", gap: 16, marginTop: 18 }}>
         <span style={kicker}>{t("recap.rotation_kicker")}</span>
         {slide.members.map((member) => (
           <div key={member.name} style={{ display: "flex", gap: 12, alignItems: "center", background: "rgba(0,0,0,0.22)", borderRadius: 16, padding: 10 }}>
@@ -520,8 +600,13 @@ function SlideBody({
 
   if (slide.kind === "top_group") {
     return (
-      <div style={{ display: "grid", gap: 18, marginTop: 24 }}>
+      <div className="recap-slide-in" style={{ display: "grid", gap: 18, marginTop: 18 }}>
         <span style={kicker}>{t("recap.group_kicker")}</span>
+        {slide.imageUrls?.length ? (
+          <PhotoFan urls={slide.imageUrls} accent="#f0c14b" />
+        ) : slide.imageUrl ? (
+          <img className="recap-float" src={slide.imageUrl} alt="" style={{ width: "min(100%, 220px)", justifySelf: "center", aspectRatio: "3/4", objectFit: "cover", borderRadius: 18, border: "3px solid #f0c14b" }} />
+        ) : null}
         <h2 style={title}>{fillTemplate(t("recap.group_title"), { name: slide.name })}</h2>
         <p style={body}>{fillTemplate(t("recap.group_stats"), { n: slide.count, pct: slide.pct })}</p>
       </div>
@@ -530,15 +615,12 @@ function SlideBody({
 
   if (slide.kind === "rare") {
     return (
-      <div style={{ display: "grid", gap: 14, marginTop: 12, color: "#2a1608" }}>
+      <div className="recap-slide-in" style={{ display: "grid", gap: 14, marginTop: 12, color: "#2a1608" }}>
         <span style={{ ...kicker, color: "#5c3310" }}>{t("recap.rare_kicker")}</span>
         <div style={{ position: "relative", justifySelf: "center", width: "min(100%, 260px)" }}>
           {slide.imageUrl ? (
-            <img src={slide.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 18, border: "4px solid #fff" }} />
+            <img className="recap-float" src={slide.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", borderRadius: 18, border: "4px solid #fff" }} />
           ) : null}
-          <div style={{ position: "absolute", top: 14, left: 10, right: 10, background: "rgba(255,255,255,0.95)", borderRadius: 14, padding: "10px 12px", fontWeight: 800, fontSize: 12 }}>
-            {t("recap.rare_bubble")}
-          </div>
         </div>
         <p style={{ margin: 0, fontWeight: 800, fontSize: 13, color: "#5c3310" }}>
           {[slide.groupName, slide.member].filter(Boolean).join(" · ")}
@@ -550,9 +632,10 @@ function SlideBody({
   }
 
   return (
-    <div style={{ display: "grid", gap: 18, marginTop: 24 }}>
+    <div className="recap-slide-in" style={{ display: "grid", gap: 18, marginTop: 18 }}>
       <span style={kicker}>{t("recap.outro_kicker")}</span>
-      <h2 style={title}>{t("recap.outro_title")}</h2>
+      <PhotoFan urls={slide.imageUrls} accent="#e85d9a" />
+      <h2 className="recap-pulse-soft" style={title}>{t("recap.outro_title")}</h2>
       <p style={body}>
         {fillTemplate(t("recap.outro_sub"), {
           n: slide.totalCards,

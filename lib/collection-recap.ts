@@ -7,6 +7,7 @@ export type RecapSlide =
       kind: "cover";
       totalCards: number;
       displayName: string;
+      imageUrls: string[];
     }
   | {
       kind: "top_member";
@@ -25,6 +26,8 @@ export type RecapSlide =
       name: string;
       count: number;
       pct: number;
+      imageUrl: string | null;
+      imageUrls: string[];
     }
   | {
       kind: "rare";
@@ -38,6 +41,7 @@ export type RecapSlide =
       kind: "outro";
       totalCards: number;
       topMember: string | null;
+      imageUrls: string[];
     };
 
 type HaveRow = { item_id: number; qty: number };
@@ -116,8 +120,8 @@ export async function buildCollectionRecap(
   if (isSiteAdminUser(userId)) {
     return {
       slides: [
-        { kind: "cover", totalCards: 0, displayName: "Admin" },
-        { kind: "outro", totalCards: 0, topMember: null },
+        { kind: "cover", totalCards: 0, displayName: "Admin", imageUrls: [] },
+        { kind: "outro", totalCards: 0, topMember: null, imageUrls: [] },
       ],
       empty: true,
     };
@@ -132,8 +136,8 @@ export async function buildCollectionRecap(
   if (!haveRows.length) {
     return {
       slides: [
-        { kind: "cover", totalCards: 0, displayName },
-        { kind: "outro", totalCards: 0, topMember: null },
+        { kind: "cover", totalCards: 0, displayName, imageUrls: [] },
+        { kind: "outro", totalCards: 0, topMember: null, imageUrls: [] },
       ],
       empty: true,
     };
@@ -148,7 +152,8 @@ export async function buildCollectionRecap(
   const itemMap = new Map(items.map((item) => [Number(item.id), item]));
 
   const byMember = new Map<string, { count: number; imageUrl: string | null }>();
-  const byGroup = new Map<number, number>();
+  const byGroup = new Map<number, { count: number; images: string[] }>();
+  const showcaseImages: string[] = [];
   let totalCards = 0;
 
   for (const [itemId, qty] of qtyByItem) {
@@ -156,9 +161,15 @@ export async function buildCollectionRecap(
     if (!item) continue;
     if (String(item.version || "") === "personal") continue;
     totalCards += qty;
+    if (item.image_url && showcaseImages.length < 8) showcaseImages.push(item.image_url);
     if (item.group_id != null) {
       const gid = Number(item.group_id);
-      if (Number.isFinite(gid)) byGroup.set(gid, (byGroup.get(gid) || 0) + qty);
+      if (Number.isFinite(gid)) {
+        const prev = byGroup.get(gid) || { count: 0, images: [] };
+        prev.count += qty;
+        if (item.image_url && prev.images.length < 4) prev.images.push(item.image_url);
+        byGroup.set(gid, prev);
+      }
     }
     const pretty = prettyMemberLabel(item.member);
     if (skipMemberLabel(pretty)) continue;
@@ -173,7 +184,7 @@ export async function buildCollectionRecap(
   }
 
   const slides: RecapSlide[] = [];
-  slides.push({ kind: "cover", totalCards, displayName });
+  slides.push({ kind: "cover", totalCards, displayName, imageUrls: showcaseImages.slice(0, 5) });
 
   const memberRank = [...byMember.entries()].sort((a, b) => b[1].count - a[1].count);
   const memberTotal = memberRank.reduce((sum, [, v]) => sum + v.count, 0) || totalCards || 1;
@@ -200,16 +211,18 @@ export async function buildCollectionRecap(
     slides.push({ kind: "rotation", members: rotation });
   }
 
-  const groupRank = [...byGroup.entries()].sort((a, b) => b[1] - a[1]);
+  const groupRank = [...byGroup.entries()].sort((a, b) => b[1].count - a[1].count);
   if (groupRank[0] && totalCards > 0) {
-    const [groupId, count] = groupRank[0];
+    const [groupId, groupInfo] = groupRank[0];
     const { data: groupRow } = await admin.from("groups").select("name").eq("id", groupId).maybeSingle();
     const groupName = String(groupRow?.name || "").trim() || `Grupo ${groupId}`;
     slides.push({
       kind: "top_group",
       name: groupName,
-      count,
-      pct: Math.max(1, Math.round((count / totalCards) * 100)),
+      count: groupInfo.count,
+      pct: Math.max(1, Math.round((groupInfo.count / totalCards) * 100)),
+      imageUrl: groupInfo.images[0] || null,
+      imageUrls: groupInfo.images,
     });
   }
 
@@ -279,6 +292,7 @@ export async function buildCollectionRecap(
     kind: "outro",
     totalCards,
     topMember: memberRank[0]?.[0] || null,
+    imageUrls: showcaseImages.slice(0, 6),
   });
 
   return { slides, empty: totalCards === 0 };
