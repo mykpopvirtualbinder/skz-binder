@@ -259,6 +259,7 @@ export default function CollectionRecap({ open, onClose }: Props) {
           h: posterH,
           photoUrl: slide.imageUrl,
           name: slide.member || slide.itemName || "ISO",
+          tone: "iso",
         });
         y += posterH + 60;
         for (const line of wrap(t("recap.iso_title"), width - 160, 56)) {
@@ -639,7 +640,7 @@ function SlideBody({
       <div className="recap-slide-in" style={{ display: "grid", gap: 14, marginTop: 12 }}>
         <span style={kicker}>{t("recap.iso_kicker")}</span>
         <div style={{ justifySelf: "center", width: "min(100%, 240px)", aspectRatio: "3 / 4.2" }}>
-          <WesternWantedFrame name={slide.member || slide.itemName || "ISO"} variant="modal">
+          <WesternWantedFrame name={slide.member || slide.itemName || "ISO"} variant="modal" tone="iso">
             <img src={slide.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
           </WesternWantedFrame>
         </div>

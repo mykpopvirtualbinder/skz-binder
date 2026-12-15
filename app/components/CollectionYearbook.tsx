@@ -126,6 +126,7 @@ export default function CollectionYearbook({ open, onClose }: Props) {
         h: posterH,
         photoUrl: iso.imageUrl,
         name: iso.member || iso.itemName || "ISO",
+        tone: "iso",
       });
       startY += posterH + 36;
       ctx.fillStyle = "rgba(255,255,255,0.7)";
@@ -301,7 +302,7 @@ export default function CollectionYearbook({ open, onClose }: Props) {
 
                 {iso ? (
                   <div style={{ width: "min(260px, 100%)", margin: "0 auto", aspectRatio: "3 / 4.2" }}>
-                    <WesternWantedFrame name={iso.member || iso.itemName || "ISO"} variant="modal">
+                    <WesternWantedFrame name={iso.member || iso.itemName || "ISO"} variant="modal" tone="iso">
                       <img
                         src={iso.imageUrl}
                         alt=""
