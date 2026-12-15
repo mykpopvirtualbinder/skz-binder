@@ -39,6 +39,7 @@ export type RecapSlide =
     }
   | {
       kind: "iso";
+      itemId: number;
       itemName: string;
       member: string | null;
       imageUrl: string;
@@ -118,11 +119,18 @@ async function fetchItems(admin: SupabaseClient, ids: number[]): Promise<ItemRow
   return out;
 }
 
+export type RecapIsoCandidate = {
+  itemId: number;
+  imageUrl: string;
+  member: string | null;
+  itemName: string | null;
+};
+
 /** Arma las slides del recap para un usuario autenticado. */
 export async function buildCollectionRecap(
   admin: SupabaseClient,
   userId: string,
-): Promise<{ slides: RecapSlide[]; empty: boolean }> {
+): Promise<{ slides: RecapSlide[]; empty: boolean; isoCandidates: RecapIsoCandidate[] }> {
   if (isSiteAdminUser(userId)) {
     return {
       slides: [
@@ -130,6 +138,7 @@ export async function buildCollectionRecap(
         { kind: "outro", totalCards: 0, topMember: null, imageUrls: [] },
       ],
       empty: true,
+      isoCandidates: [],
     };
   }
 
@@ -141,12 +150,15 @@ export async function buildCollectionRecap(
 
   const displayName = String(profile?.display_name || "MKBees");
   if (!haveRows.length) {
+    const isoPack = await loadIsoPack(admin, userId, profile?.iso_item_id ?? null);
     return {
       slides: [
         { kind: "cover", totalCards: 0, displayName, imageUrls: [] },
+        ...(isoPack.slide ? [isoPack.slide] : []),
         { kind: "outro", totalCards: 0, topMember: null, imageUrls: [] },
       ],
       empty: true,
+      isoCandidates: isoPack.candidates,
     };
   }
 
@@ -295,8 +307,8 @@ export async function buildCollectionRecap(
     });
   }
 
-  const isoSlide = await resolveIsoSlide(admin, userId, profile?.iso_item_id ?? null);
-  if (isoSlide) slides.push(isoSlide);
+  const isoPack = await loadIsoPack(admin, userId, profile?.iso_item_id ?? null);
+  if (isoPack.slide) slides.push(isoPack.slide);
 
   slides.push({
     kind: "outro",
@@ -305,7 +317,7 @@ export async function buildCollectionRecap(
     imageUrls: showcaseImages.slice(0, 6),
   });
 
-  return { slides, empty: totalCards === 0 };
+  return { slides, empty: totalCards === 0, isoCandidates: isoPack.candidates };
 }
 
 async function fetchRecapProfile(
@@ -337,37 +349,59 @@ async function fetchRecapProfile(
   };
 }
 
-async function resolveIsoSlide(
+async function loadIsoPack(
   admin: SupabaseClient,
   userId: string,
   isoItemId: number | null,
-): Promise<Extract<RecapSlide, { kind: "iso" }> | null> {
-  let itemId = isoItemId && Number.isFinite(isoItemId) ? isoItemId : null;
-
-  if (!itemId) {
+): Promise<{
+  slide: Extract<RecapSlide, { kind: "iso" }> | null;
+  candidates: RecapIsoCandidate[];
+}> {
+  const wishIds: number[] = [];
+  {
     const { data } = await admin
       .from("user_item_statuses")
       .select("item_id")
       .eq("user_id", userId)
       .in("status", ["wishlist", "wish"])
       .gt("qty", 0)
-      .limit(1)
-      .maybeSingle();
-    itemId = data?.item_id != null ? Number(data.item_id) : null;
+      .limit(80);
+    for (const row of data || []) {
+      const id = Number(row.item_id);
+      if (Number.isFinite(id)) wishIds.push(id);
+    }
   }
-  if (!itemId) return null;
 
-  const { data: item } = await admin
-    .from("items")
-    .select("id, name, image_url, member, version")
-    .eq("id", itemId)
-    .maybeSingle();
-  if (!item?.image_url || String(item.version || "") === "personal") return null;
+  const preferred = isoItemId && Number.isFinite(isoItemId) ? isoItemId : null;
+  const ids = [...wishIds];
+  if (preferred != null && !ids.includes(preferred)) ids.unshift(preferred);
+  if (!ids.length) return { slide: null, candidates: [] };
+
+  const items = await fetchItems(admin, ids);
+  const candidates: RecapIsoCandidate[] = [];
+  for (const item of items) {
+    if (!item.image_url || String(item.version || "") === "personal") continue;
+    candidates.push({
+      itemId: Number(item.id),
+      imageUrl: item.image_url,
+      member: prettyMemberLabel(item.member) || null,
+      itemName: item.name,
+    });
+  }
+  if (!candidates.length) return { slide: null, candidates: [] };
+
+  const pick =
+    (preferred != null ? candidates.find((c) => c.itemId === preferred) : null) ||
+    candidates[0];
 
   return {
-    kind: "iso",
-    itemName: String(item.name || "Photocard").trim() || "Photocard",
-    member: prettyMemberLabel(item.member) || null,
-    imageUrl: item.image_url,
+    slide: {
+      kind: "iso",
+      itemId: pick.itemId,
+      itemName: String(pick.itemName || "Photocard").trim() || "Photocard",
+      member: pick.member,
+      imageUrl: pick.imageUrl,
+    },
+    candidates,
   };
 }

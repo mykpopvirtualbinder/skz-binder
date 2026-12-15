@@ -4,12 +4,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Download, Share2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useGlobal } from "../context/GlobalContext";
-import type { YearbookAward, YearbookAwardId, YearbookIso } from "@/lib/collection-yearbook";
-import WesternWantedFrame, {
-  drawBrandFooter,
-  drawWantedPosterOnCanvas,
-  loadImageCors,
-} from "./WesternWantedFrame";
+import type { YearbookAward, YearbookAwardId } from "@/lib/collection-yearbook";
+import { drawBrandFooter, loadImageCors } from "./WesternWantedFrame";
 
 type Props = {
   open: boolean;
@@ -29,14 +25,11 @@ function labelKey(id: YearbookAwardId) {
 export default function CollectionYearbook({ open, onClose }: Props) {
   const { t } = useGlobal();
   const [awards, setAwards] = useState<YearbookAward[]>([]);
-  const [iso, setIso] = useState<YearbookIso | null>(null);
-  const [candidates, setCandidates] = useState<YearbookIso[]>([]);
   const [year, setYear] = useState(new Date().getFullYear());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [empty, setEmpty] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(async () => {
@@ -54,8 +47,6 @@ export default function CollectionYearbook({ open, onClose }: Props) {
       setYear(Number(json?.year) || new Date().getFullYear());
       const next = Array.isArray(json?.awards) ? (json.awards as YearbookAward[]) : [];
       setAwards(next);
-      setIso((json?.iso as YearbookIso) || null);
-      setCandidates(Array.isArray(json?.isoCandidates) ? (json.isoCandidates as YearbookIso[]) : []);
       setEmpty(Boolean(json?.empty) || next.length < 3);
     } catch {
       setError(t("yearbook.error"));
@@ -75,32 +66,16 @@ export default function CollectionYearbook({ open, onClose }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        if (pickerOpen) setPickerOpen(false);
-        else onClose();
+        onClose();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose, pickerOpen]);
-
-  const saveIso = async (itemId: number) => {
-    const pick = candidates.find((c) => c.itemId === itemId) || null;
-    if (pick) setIso(pick);
-    setPickerOpen(false);
-    try {
-      await fetch("/api/me/iso", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", ...(await authHeader()) },
-        body: JSON.stringify({ itemId }),
-      });
-    } catch {
-      /* ignore — preview already updated */
-    }
-  };
+  }, [open, onClose]);
 
   const buildPng = async (): Promise<Blob | null> => {
     const width = 1080;
-    const height = iso ? 1680 : 1350;
+    const height = 1350;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -114,32 +89,11 @@ export default function CollectionYearbook({ open, onClose }: Props) {
     ctx.font = "900 48px system-ui, -apple-system, sans-serif";
     ctx.fillText(t("yearbook.title").replace("{year}", String(year)), 64, 78);
 
-    let startY = 110;
-    if (iso) {
-      const posterW = 420;
-      const posterH = posterW * 1.42;
-      const posterX = (width - posterW) / 2;
-      await drawWantedPosterOnCanvas(ctx, {
-        x: posterX,
-        y: startY,
-        w: posterW,
-        h: posterH,
-        photoUrl: iso.imageUrl,
-        name: iso.member || iso.itemName || "ISO",
-        tone: "iso",
-      });
-      startY += posterH + 36;
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
-      ctx.font = "800 22px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(t("yearbook.iso_badge"), width / 2, startY - 12);
-      ctx.textAlign = "left";
-    }
-
     const gap = 24;
     const cols = 3;
     const cellW = (width - 64 * 2 - gap * 2) / cols;
     const imgH = cellW * 1.28;
+    const startY = 110;
 
     for (let i = 0; i < Math.min(9, awards.length); i += 1) {
       const award = awards[i];
@@ -174,7 +128,7 @@ export default function CollectionYearbook({ open, onClose }: Props) {
   };
 
   const exportPng = async (mode: "share" | "download") => {
-    if (!awards.length && !iso) return;
+    if (!awards.length) return;
     setSharing(true);
     try {
       const blob = await buildPng();
@@ -246,7 +200,7 @@ export default function CollectionYearbook({ open, onClose }: Props) {
           <button
             type="button"
             onClick={() => void exportPng("download")}
-            disabled={busy || sharing || (empty && !iso)}
+            disabled={busy || sharing || empty}
             style={iconBtn}
             title={t("yearbook.download")}
           >
@@ -255,7 +209,7 @@ export default function CollectionYearbook({ open, onClose }: Props) {
           <button
             type="button"
             onClick={() => void exportPng("share")}
-            disabled={busy || sharing || (empty && !iso)}
+            disabled={busy || sharing || empty}
             style={iconBtn}
             title={t("yearbook.share")}
           >
@@ -275,108 +229,29 @@ export default function CollectionYearbook({ open, onClose }: Props) {
             <p style={{ textAlign: "center", fontWeight: 800 }}>{t("yearbook.loading")}</p>
           ) : error ? (
             <p style={{ textAlign: "center", fontWeight: 800 }}>{error}</p>
+          ) : empty ? (
+            <p style={{ textAlign: "center", fontWeight: 800, padding: 12 }}>{t("yearbook.empty")}</p>
           ) : (
-            <>
-              <section style={{ marginBottom: 22 }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-                  <h3 style={{ margin: 0, fontSize: 14, fontWeight: 900 }}>{t("yearbook.iso_title")}</h3>
-                  {candidates.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setPickerOpen((v) => !v)}
-                      style={{
-                        border: "1px solid rgba(255,255,255,0.2)",
-                        background: "rgba(255,255,255,0.08)",
-                        color: "#fff",
-                        borderRadius: 999,
-                        padding: "6px 12px",
-                        fontWeight: 800,
-                        fontSize: 11,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {t("yearbook.iso_pick")}
-                    </button>
-                  ) : null}
-                </div>
-
-                {iso ? (
-                  <div style={{ width: "min(260px, 100%)", margin: "0 auto", aspectRatio: "3 / 4.2" }}>
-                    <WesternWantedFrame name={iso.member || iso.itemName || "ISO"} variant="modal" tone="iso">
-                      <img
-                        src={iso.imageUrl}
-                        alt=""
-                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                      />
-                    </WesternWantedFrame>
-                  </div>
-                ) : (
-                  <p style={{ textAlign: "center", fontWeight: 700, fontSize: 13, color: "rgba(255,255,255,0.65)", margin: 0 }}>
-                    {t("yearbook.iso_empty")}
-                  </p>
-                )}
-
-                {pickerOpen && candidates.length > 0 ? (
-                  <div
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+              {awards.slice(0, 9).map((award) => (
+                <div key={award.id} style={{ display: "grid", gap: 8, justifyItems: "center" }}>
+                  <img
+                    src={award.imageUrl}
+                    alt=""
                     style={{
-                      marginTop: 12,
-                      display: "grid",
-                      gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                      gap: 8,
-                      maxHeight: 180,
-                      overflow: "auto",
-                      padding: 8,
-                      borderRadius: 14,
-                      background: "rgba(255,255,255,0.06)",
+                      width: "100%",
+                      aspectRatio: "3 / 4",
+                      objectFit: "cover",
+                      borderRadius: 16,
+                      background: "#2a2430",
                     }}
-                  >
-                    {candidates.map((c) => (
-                      <button
-                        key={c.itemId}
-                        type="button"
-                        data-kbd="confirm"
-                        onClick={() => void saveIso(c.itemId)}
-                        style={{
-                          border: iso?.itemId === c.itemId ? "2px solid #f6e7a8" : "2px solid transparent",
-                          borderRadius: 10,
-                          padding: 0,
-                          overflow: "hidden",
-                          cursor: "pointer",
-                          background: "#2a2430",
-                        }}
-                      >
-                        <img src={c.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", display: "block" }} />
-                      </button>
-                    ))}
+                  />
+                  <div style={{ fontWeight: 850, fontSize: 11, textAlign: "center", lineHeight: 1.25 }}>
+                    {t(labelKey(award.id))}
                   </div>
-                ) : null}
-              </section>
-
-              {empty && !iso ? (
-                <p style={{ textAlign: "center", fontWeight: 800, padding: 12 }}>{t("yearbook.empty")}</p>
-              ) : awards.length ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
-                  {awards.slice(0, 9).map((award) => (
-                    <div key={award.id} style={{ display: "grid", gap: 8, justifyItems: "center" }}>
-                      <img
-                        src={award.imageUrl}
-                        alt=""
-                        style={{
-                          width: "100%",
-                          aspectRatio: "3 / 4",
-                          objectFit: "cover",
-                          borderRadius: 16,
-                          background: "#2a2430",
-                        }}
-                      />
-                      <div style={{ fontWeight: 850, fontSize: 11, textAlign: "center", lineHeight: 1.25 }}>
-                        {t(labelKey(award.id))}
-                      </div>
-                    </div>
-                  ))}
                 </div>
-              ) : null}
-            </>
+              ))}
+            </div>
           )}
 
           <div style={{ marginTop: 18, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>

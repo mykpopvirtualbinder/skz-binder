@@ -9646,23 +9646,11 @@ const clearSlot = useCallback(
 // --- DISEÑO CARTEL WANTED DEFINITIVO (CORREGIDO) ---
 const WesternWantedFrame = ({
   children,
-  name,
-  variant = "slot", // 'slot' para el grid, 'modal' para la vista grande
 }: {
   children: React.ReactNode;
-  name: string;
+  name?: string;
   variant?: "slot" | "modal";
 }) => {
-  const isSlot = variant === "slot";
-  const nameLength = name?.length ?? 0;
-
-  // --- CONFIGURACIÓN DE TAMAÑOS REALES ---
-  // En el SLOT (Grid): Pequeñito para que quepa en la carta (10px o 8px si es largo)
-  // En el MODAL (Info): Grande y potente (28px o 22px si es largo)
-  const fontSizeConfig = isSlot 
-    ? (nameLength > 12 ? "8px" : "10px") 
-    : (nameLength > 12 ? "22px" : "28px");
-
   return (
     <div
       style={{
@@ -9678,42 +9666,20 @@ const WesternWantedFrame = ({
         overflow: "hidden",
       }}
     >
-      {/* Contenedor de la PC (Hueco negro) */}
+      {/* Contenedor de la PC (Hueco negro) — geometría plantilla 716×1024 */}
       <div
         style={{
           position: "absolute",
-          top: "26.5%",
-          width: "41.4%",
-          height: "38.2%",
+          top: "28.42%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "34.92%",
+          height: "36.23%",
           overflow: "hidden",
           boxShadow: "inset 0 0 12px var(--overlay-heavy)",
         }}
       >
         {children}
-      </div>
-
-      {/* ÁREA DEL NOMBRE: Ahora con tamaños independientes y centrados */}
-      <div
-        className="tan-font"
-        style={{
-          position: "absolute",
-          top: "65.2%", 
-          width: "88%",
-          height: "10%",
-          color: "var(--text-main)",
-          fontWeight: 950,
-          textAlign: "center",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          textTransform: "uppercase",
-          lineHeight: "1",
-          fontSize: fontSizeConfig, // <--- Aplicamos el tamaño corregido
-          letterSpacing: isSlot ? "0px" : "-0.5px",
-          pointerEvents: "none",
-        }}
-      >
-        {name}
       </div>
     </div>
   );

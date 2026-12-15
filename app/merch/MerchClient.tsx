@@ -357,23 +357,11 @@ function parseWishComment(raw: string | null | undefined): WishPosterMeta | null
 /** Mismo cartel “wanted.png” que el binder (WesternWantedFrame). */
 function MerchWesternWantedFrame({
   children,
-  name,
-  variant = "card",
 }: {
   children: React.ReactNode;
-  name: string;
+  name?: string;
   variant?: "card" | "modal";
 }) {
-  const isCard = variant === "card";
-  const len = name?.length ?? 0;
-  const fontSizeConfig = isCard
-    ? len > 12
-      ? "7px"
-      : "9px"
-    : len > 12
-      ? "22px"
-      : "28px";
-
   return (
     <div
       style={{
@@ -392,36 +380,16 @@ function MerchWesternWantedFrame({
       <div
         style={{
           position: "absolute",
-          top: "26.5%",
-          width: "41.4%",
-          height: "38.2%",
+          top: "28.42%",
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: "34.92%",
+          height: "36.23%",
           overflow: "hidden",
           boxShadow: "inset 0 0 12px var(--overlay-heavy)",
         }}
       >
         {children}
-      </div>
-      <div
-        className="tan-font"
-        style={{
-          position: "absolute",
-          top: "65.2%",
-          width: "88%",
-          height: "10%",
-          color: "var(--text-main)",
-          fontWeight: 950,
-          textAlign: "center",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          textTransform: "uppercase",
-          lineHeight: "1",
-          fontSize: fontSizeConfig,
-          letterSpacing: isCard ? "0px" : "-0.5px",
-          pointerEvents: "none",
-        }}
-      >
-        {(name || "WANTED").slice(0, 48)}
       </div>
     </div>
   );

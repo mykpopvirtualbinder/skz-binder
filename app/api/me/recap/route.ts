@@ -14,8 +14,8 @@ export async function GET(req: Request) {
 
   try {
     const admin = createServiceRoleClient();
-    const { slides, empty } = await buildCollectionRecap(admin, user.id);
-    return NextResponse.json({ ok: true, slides, empty });
+    const { slides, empty, isoCandidates } = await buildCollectionRecap(admin, user.id);
+    return NextResponse.json({ ok: true, slides, empty, isoCandidates });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "recap_failed";
     return NextResponse.json({ error: msg }, { status: 500 });

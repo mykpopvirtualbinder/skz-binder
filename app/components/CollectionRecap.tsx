@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { ChevronLeft, ChevronRight, Download, Share2, Sparkles, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useGlobal } from "../context/GlobalContext";
-import type { RecapSlide } from "@/lib/collection-recap";
+import type { RecapIsoCandidate, RecapSlide } from "@/lib/collection-recap";
 import WesternWantedFrame, { drawBrandFooter, drawWantedPosterOnCanvas } from "./WesternWantedFrame";
 
 type Props = {
@@ -18,7 +18,7 @@ const SLIDE_BG: Record<RecapSlide["kind"], string> = {
   rotation: "linear-gradient(160deg, #14243a 0%, #2d4a6b 55%, #6bb3c9 100%)",
   top_group: "linear-gradient(160deg, #1a2e24 0%, #2f6b4e 50%, #d4a017 100%)",
   rare: "linear-gradient(160deg, #3a2208 0%, #c45c12 45%, #f0c14b 100%)",
-  iso: "linear-gradient(160deg, #2a1c10 0%, #6b4423 45%, #d4a574 100%)",
+  iso: "linear-gradient(160deg, #0a0a0a 0%, #1a1510 55%, #2a2218 100%)",
   outro: "linear-gradient(160deg, #1c1420 0%, #5c3d6e 55%, #e85d9a 100%)",
 };
 
@@ -43,6 +43,8 @@ export default function CollectionRecap({ open, onClose }: Props) {
   const [error, setError] = useState("");
   const [empty, setEmpty] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [isoCandidates, setIsoCandidates] = useState<RecapIsoCandidate[]>([]);
+  const [isoPickerOpen, setIsoPickerOpen] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const touchX = useRef<number | null>(null);
 
@@ -51,24 +53,56 @@ export default function CollectionRecap({ open, onClose }: Props) {
     setError("");
     setEmpty(false);
     setIndex(0);
+    setIsoPickerOpen(false);
     try {
       const res = await fetch("/api/me/recap", { headers: await authHeader() });
       const json = await res.json().catch(() => null);
       if (!res.ok) {
         setError(t("recap.error"));
         setSlides([]);
+        setIsoCandidates([]);
         return;
       }
       const next = Array.isArray(json?.slides) ? (json.slides as RecapSlide[]) : [];
       setSlides(next);
+      setIsoCandidates(Array.isArray(json?.isoCandidates) ? (json.isoCandidates as RecapIsoCandidate[]) : []);
       setEmpty(Boolean(json?.empty) || next.length < 2);
     } catch {
       setError(t("recap.error"));
       setSlides([]);
+      setIsoCandidates([]);
     } finally {
       setBusy(false);
     }
   }, [t]);
+
+  const saveIso = async (itemId: number) => {
+    const pick = isoCandidates.find((c) => c.itemId === itemId);
+    if (!pick) return;
+    setSlides((prev) =>
+      prev.map((s) =>
+        s.kind === "iso"
+          ? {
+              kind: "iso" as const,
+              itemId: pick.itemId,
+              itemName: String(pick.itemName || "Photocard").trim() || "Photocard",
+              member: pick.member,
+              imageUrl: pick.imageUrl,
+            }
+          : s,
+      ),
+    );
+    setIsoPickerOpen(false);
+    try {
+      await fetch("/api/me/iso", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ itemId }),
+      });
+    } catch {
+      /* preview already updated */
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -248,25 +282,18 @@ export default function CollectionRecap({ open, onClose }: Props) {
         }
         paintText(t("recap.rare_footer"), 80, y + 20, 36, "#5c3310", "700");
       } else if (slide.kind === "iso") {
-        paintText(t("recap.iso_kicker"), 80, y, 34, "#f6e7a8");
-        y += 70;
-        const posterW = 680;
-        const posterH = posterW * 1.42;
+        // Cartel premium a pantalla casi completa (ya incluye branding).
+        const posterW = 920;
+        const posterH = posterW * (1024 / 716);
+        const posterY = Math.max(120, (height - posterH) / 2 - 40);
         await drawWantedPosterOnCanvas(ctx, {
           x: (width - posterW) / 2,
-          y,
+          y: posterY,
           w: posterW,
           h: posterH,
           photoUrl: slide.imageUrl,
-          name: slide.member || slide.itemName || "ISO",
           tone: "iso",
         });
-        y += posterH + 60;
-        for (const line of wrap(t("recap.iso_title"), width - 160, 56)) {
-          paintText(line, 80, y, 56, "#fff8e8", "900");
-          y += 68;
-        }
-        if (slide.member) paintText(slide.member, 80, y + 10, 36, "rgba(255,255,255,0.85)", "700");
       } else if (slide.kind === "outro") {
         paintText(t("recap.outro_kicker"), 80, y, 34, kickerColor);
         y += 80;
@@ -292,7 +319,9 @@ export default function CollectionRecap({ open, onClose }: Props) {
         }
       }
 
-      await drawBrandFooter(ctx, width, height, { light: slide.kind === "rare" });
+      if (slide.kind !== "iso") {
+        await drawBrandFooter(ctx, width, height, { light: slide.kind === "rare" });
+      }
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) return;
@@ -416,6 +445,70 @@ export default function CollectionRecap({ open, onClose }: Props) {
             <p style={{ marginTop: 80, fontWeight: 800, textAlign: "center" }}>{error}</p>
           ) : empty && slides.length <= 2 && (slides[0] as Extract<RecapSlide, { kind: "cover" }> | undefined)?.totalCards === 0 ? (
             <p style={{ marginTop: 80, fontWeight: 800, textAlign: "center", padding: 16 }}>{t("recap.empty")}</p>
+          ) : slide?.kind === "iso" ? (
+            <div className="recap-slide-in" style={{ display: "grid", gap: 12, marginTop: 8, justifyItems: "center" }}>
+              <div style={{ width: "min(100%, 300px)", aspectRatio: "716 / 1024" }}>
+                <WesternWantedFrame tone="iso" variant="modal">
+                  <img
+                    src={slide.imageUrl}
+                    alt=""
+                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                  />
+                </WesternWantedFrame>
+              </div>
+              {isoCandidates.length > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setIsoPickerOpen((v) => !v)}
+                  style={{
+                    border: "1px solid rgba(232, 199, 106, 0.45)",
+                    background: "rgba(232, 199, 106, 0.12)",
+                    color: "#f6e7a8",
+                    borderRadius: 999,
+                    padding: "8px 14px",
+                    fontWeight: 900,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  {t("recap.iso_pick")}
+                </button>
+              ) : null}
+              {isoPickerOpen && isoCandidates.length > 1 ? (
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                    gap: 8,
+                    width: "100%",
+                    maxHeight: 160,
+                    overflow: "auto",
+                    padding: 8,
+                    borderRadius: 14,
+                    background: "rgba(255,255,255,0.06)",
+                  }}
+                >
+                  {isoCandidates.map((c) => (
+                    <button
+                      key={c.itemId}
+                      type="button"
+                      data-kbd="confirm"
+                      onClick={() => void saveIso(c.itemId)}
+                      style={{
+                        border: slide.itemId === c.itemId ? "2px solid #e8c76a" : "2px solid transparent",
+                        borderRadius: 10,
+                        padding: 0,
+                        overflow: "hidden",
+                        cursor: "pointer",
+                        background: "#2a2430",
+                      }}
+                    >
+                      <img src={c.imageUrl} alt="" style={{ width: "100%", aspectRatio: "3/4", objectFit: "cover", display: "block" }} />
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : slide ? (
             <SlideBody slide={slide} t={t} fillTemplate={fillTemplate} />
           ) : null}
@@ -636,22 +729,7 @@ function SlideBody({
   }
 
   if (slide.kind === "iso") {
-    return (
-      <div className="recap-slide-in" style={{ display: "grid", gap: 14, marginTop: 12 }}>
-        <span style={kicker}>{t("recap.iso_kicker")}</span>
-        <div style={{ justifySelf: "center", width: "min(100%, 240px)", aspectRatio: "3 / 4.2" }}>
-          <WesternWantedFrame name={slide.member || slide.itemName || "ISO"} variant="modal" tone="iso">
-            <img src={slide.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-          </WesternWantedFrame>
-        </div>
-        <h2 style={title}>{t("recap.iso_title")}</h2>
-        <p style={body}>{slide.member || slide.itemName}</p>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-          <img src="/icons/icon-192.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />
-          <span style={{ fontSize: 12, fontWeight: 800, opacity: 0.8 }}>mykpopbinder.com</span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (slide.kind !== "outro") return null;
