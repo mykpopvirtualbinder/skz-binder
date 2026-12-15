@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, Share, Smartphone, X } from "lucide-react";
 import { useGlobal } from "../context/GlobalContext";
-import { enableWebPush, notificationPermission, syncAppBadge } from "@/lib/push-client";
+import { enableWebPush, notificationPermission, reconcileAppBadgeOnForeground } from "@/lib/push-client";
 
 const STORAGE_KEY = "mkb:a2hs-dismissed";
 const PUSH_PROMPT_KEY = "mkb:push-prompt-dismissed";
@@ -104,12 +104,14 @@ export default function AddToHomeScreen() {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
 
-    const refreshBadge = () => {
-      void syncAppBadge();
+    const onForeground = () => {
+      if (document.visibilityState === "hidden") return;
+      void reconcileAppBadgeOnForeground();
     };
-    refreshBadge();
-    document.addEventListener("visibilitychange", refreshBadge);
-    window.addEventListener("focus", refreshBadge);
+    void reconcileAppBadgeOnForeground();
+    document.addEventListener("visibilitychange", onForeground);
+    window.addEventListener("focus", onForeground);
+    window.addEventListener("pageshow", onForeground);
 
     const onBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -166,8 +168,9 @@ export default function AddToHomeScreen() {
     }, 1600);
 
     return () => {
-      document.removeEventListener("visibilitychange", refreshBadge);
-      window.removeEventListener("focus", refreshBadge);
+      document.removeEventListener("visibilitychange", onForeground);
+      window.removeEventListener("focus", onForeground);
+      window.removeEventListener("pageshow", onForeground);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener(REQUEST_EVENT, onRequest);
       window.clearTimeout(timer);

@@ -26,6 +26,7 @@ import { persistTheme } from "@/lib/theme-persist";
 import { useGlobal } from "../context/GlobalContext";
 import Link from "next/link";
 import type { SiteSearchHit } from "@/lib/site-search";
+import { setAppBadgeCount } from "@/lib/push-client";
 
 /** Orden edad miembro → mascota; archivo en disco: `fileStem` si difiere del id (p. ej. FoxI.Ny → foxi.ny). */
 const SKZOO_CURSOR_BASE: { id: string; name: string; fileStem?: string }[] = [
@@ -712,6 +713,7 @@ export default function Header() {
     const uid = auth.user?.id;
     if (!uid) {
       setUnreadCount(0);
+      void setAppBadgeCount(0);
       return;
     }
     const { count, error } = await supabase
@@ -720,7 +722,9 @@ export default function Header() {
       .eq("user_id", uid)
       .eq("read", false);
     if (error) return;
-    setUnreadCount(count ?? 0);
+    const next = count ?? 0;
+    setUnreadCount(next);
+    void setAppBadgeCount(next);
   }, []);
 
   useEffect(() => {

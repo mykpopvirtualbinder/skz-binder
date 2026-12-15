@@ -20,7 +20,39 @@ export async function ensureServiceWorker(): Promise<ServiceWorkerRegistration |
   }
 }
 
-/** Sincroniza la burbuja del icono PWA con las notificaciones pendientes. */
+async function listRegistrationNotifications(reg: ServiceWorkerRegistration | null) {
+  if (!reg) return [] as Notification[];
+  try {
+    return await reg.getNotifications();
+  } catch {
+    return [];
+  }
+}
+
+/** Burbuja del icono PWA = no leídas in-app (no el recuento de avisos del sistema). */
+export async function setAppBadgeCount(count: number): Promise<void> {
+  if (typeof window === "undefined") return;
+  const n = Math.max(0, Math.min(99, Math.floor(Number(count) || 0)));
+  try {
+    const reg = await ensureServiceWorker();
+    const ready = reg || (await navigator.serviceWorker.ready.catch(() => null));
+    if (ready?.active) {
+      ready.active.postMessage({ type: "set-app-badge", count: n });
+    }
+    // Cierra avisos del sistema para que no vuelvan a inflar la bolita.
+    const notes = await listRegistrationNotifications(ready);
+    await Promise.all(notes.map((note) => note.close()));
+    if (n > 0) {
+      if ("setAppBadge" in navigator) await navigator.setAppBadge(n);
+    } else if ("clearAppBadge" in navigator) {
+      await navigator.clearAppBadge();
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Sincroniza la burbuja con avisos del sistema (fallback si no hay contador in-app). */
 export async function syncAppBadge(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
@@ -29,25 +61,35 @@ export async function syncAppBadge(): Promise<void> {
     if (ready?.active) {
       ready.active.postMessage({ type: "sync-app-badge" });
     }
-    if (!("setAppBadge" in navigator) || !("clearAppBadge" in navigator)) return;
-    const notes = ready ? await ready.getNotifications() : [];
-    if (notes.length > 0) await navigator.setAppBadge(notes.length);
-    else await navigator.clearAppBadge();
+    if (!("setAppBadge" in navigator) && !("clearAppBadge" in navigator)) return;
+    const notes = await listRegistrationNotifications(ready);
+    if (notes.length > 0) {
+      if ("setAppBadge" in navigator) await navigator.setAppBadge(Math.min(99, notes.length));
+    } else if ("clearAppBadge" in navigator) {
+      await navigator.clearAppBadge();
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Al abrir/enfocar la app: cierra avisos del sistema y pide refrescar el contador in-app. */
+export async function reconcileAppBadgeOnForeground(): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    const reg = await ensureServiceWorker();
+    const ready = reg || (await navigator.serviceWorker.ready.catch(() => null));
+    if (ready?.active) ready.active.postMessage({ type: "close-system-notifications" });
+    const notes = await listRegistrationNotifications(ready);
+    await Promise.all(notes.map((note) => note.close()));
+    window.dispatchEvent(new Event("update_notifications"));
   } catch {
     /* ignore */
   }
 }
 
 export async function clearAppBadge(): Promise<void> {
-  if (typeof window === "undefined") return;
-  try {
-    const reg = await ensureServiceWorker();
-    const ready = reg || (await navigator.serviceWorker.ready.catch(() => null));
-    if (ready?.active) ready.active.postMessage({ type: "clear-app-badge" });
-    if ("clearAppBadge" in navigator) await navigator.clearAppBadge();
-  } catch {
-    /* ignore */
-  }
+  await setAppBadgeCount(0);
 }
 
 export function notificationPermission(): NotificationPermission | "unsupported" {

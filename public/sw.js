@@ -1,14 +1,69 @@
 /* My K-pop Binder — service worker (PWA install + Web Push + app badge). */
+/* rev: 2026-12-15-badge-unread */
+
+function badgeApis() {
+  const setBadge =
+    self.registration.setAppBadge?.bind(self.registration) ||
+    self.navigator?.setAppBadge?.bind(self.navigator) ||
+    null;
+  const clearBadge =
+    self.registration.clearAppBadge?.bind(self.registration) ||
+    self.navigator?.clearAppBadge?.bind(self.navigator) ||
+    null;
+  return { setBadge, clearBadge };
+}
+
+async function listNotifications() {
+  try {
+    return await self.registration.getNotifications({ includeTriggered: true });
+  } catch {
+    try {
+      return await self.registration.getNotifications();
+    } catch {
+      return [];
+    }
+  }
+}
+
+async function closeSystemNotifications() {
+  try {
+    const notes = await listNotifications();
+    await Promise.all(notes.map((note) => note.close()));
+  } catch {
+    /* ignore */
+  }
+}
+
+async function setBadgeCount(count) {
+  const n = Math.max(0, Math.min(99, Math.floor(Number(count) || 0)));
+  try {
+    await closeSystemNotifications();
+  } catch {
+    /* ignore */
+  }
+  try {
+    const { setBadge, clearBadge } = badgeApis();
+    if (n > 0 && setBadge) await setBadge(n);
+    else if (clearBadge) await clearBadge();
+  } catch {
+    /* Badging API no disponible */
+  }
+}
 
 async function syncAppBadge() {
   try {
-    if (!("setAppBadge" in self.navigator) || !("clearAppBadge" in self.navigator)) return;
-    const notes = await self.registration.getNotifications();
-    if (notes.length > 0) await self.navigator.setAppBadge(notes.length);
-    else await self.navigator.clearAppBadge();
+    const { setBadge, clearBadge } = badgeApis();
+    const notes = await listNotifications();
+    if (notes.length > 0 && setBadge) await setBadge(Math.min(99, notes.length));
+    else if (clearBadge) await clearBadge();
   } catch {
     /* Badging API no disponible o sin permiso de notificaciones */
   }
+}
+
+/** Quita bolita y cierra avisos del sistema. */
+async function clearBadgeOnForeground() {
+  await setBadgeCount(0);
 }
 
 self.addEventListener("install", (event) => {
@@ -79,7 +134,7 @@ self.addEventListener("notificationclick", (event) => {
 
   event.waitUntil(
     (async () => {
-      await syncAppBadge();
+      await clearBadgeOnForeground();
       const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of clients) {
         if ("focus" in client) {
@@ -99,17 +154,13 @@ self.addEventListener("notificationclose", (event) => {
 
 self.addEventListener("message", (event) => {
   const type = event.data && event.data.type;
-  if (type === "sync-app-badge") {
+  if (type === "set-app-badge") {
+    event.waitUntil(setBadgeCount(event.data && event.data.count));
+  } else if (type === "sync-app-badge") {
     event.waitUntil(syncAppBadge());
-  } else if (type === "clear-app-badge") {
-    event.waitUntil(
-      (async () => {
-        try {
-          if ("clearAppBadge" in self.navigator) await self.navigator.clearAppBadge();
-        } catch {
-          /* ignore */
-        }
-      })(),
-    );
+  } else if (type === "close-system-notifications") {
+    event.waitUntil(closeSystemNotifications());
+  } else if (type === "clear-app-badge" || type === "app-visible") {
+    event.waitUntil(clearBadgeOnForeground());
   }
 });
