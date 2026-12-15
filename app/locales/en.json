@@ -48,8 +48,11 @@
     "next": "Next",
     "prev": "Back",
     "share": "Share",
+    "download": "Download",
     "saving": "Saving…",
     "share_done": "Image ready",
+    "iso_kicker": "YOUR ISO",
+    "iso_title": "The one you're hunting (WANTED)",
     "cover_kicker": "YOUR COLLECTION",
     "cover_title": "Your collection according to My K-pop Binder",
     "cover_sub": "Hey {name}. This is what your binder says.",
@@ -73,6 +76,31 @@
     "outro_sub": "{n} cards and counting{top}.",
     "outro_top": " · Real bias: {name}",
     "outro_cta": "Jump back to the library or the market anytime."
+  },
+  "yearbook": {
+    "open": "Yearbook",
+    "title": "Collector yearbook {year}",
+    "loading": "Building your yearbook…",
+    "empty": "You need more Have photocards to generate the yearbook.",
+    "error": "Could not load the yearbook.",
+    "close": "Close",
+    "share": "Share",
+    "download": "Download",
+    "iso_title": "Your ISO (WANTED)",
+    "iso_pick": "Pick ISO",
+    "iso_empty": "Add cards to Wishlist to pick your ISO with the Wanted poster.",
+    "iso_badge": "ISO · WANTED",
+    "awards": {
+      "of_the_year": "Photocard of the year",
+      "hardest": "Hardest to get",
+      "most_expensive": "Most expensive",
+      "best_buy": "Best buy",
+      "bias": "Binder bias",
+      "oldest": "Most memorable",
+      "star_group": "Best overall design",
+      "most_copies": "Favorite look",
+      "underrated": "Most underrated"
+    }
   },
   "settings": {
     "title": "Profile Settings",

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Share2, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Share2, Sparkles, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useGlobal } from "../context/GlobalContext";
 import type { RecapSlide } from "@/lib/collection-recap";
+import WesternWantedFrame, { drawBrandFooter, drawWantedPosterOnCanvas } from "./WesternWantedFrame";
 
 type Props = {
   open: boolean;
@@ -17,6 +18,7 @@ const SLIDE_BG: Record<RecapSlide["kind"], string> = {
   rotation: "linear-gradient(160deg, #14243a 0%, #2d4a6b 55%, #6bb3c9 100%)",
   top_group: "linear-gradient(160deg, #1a2e24 0%, #2f6b4e 50%, #d4a017 100%)",
   rare: "linear-gradient(160deg, #3a2208 0%, #c45c12 45%, #f0c14b 100%)",
+  iso: "linear-gradient(160deg, #2a1c10 0%, #6b4423 45%, #d4a574 100%)",
   outro: "linear-gradient(160deg, #1c1420 0%, #5c3d6e 55%, #e85d9a 100%)",
 };
 
@@ -93,11 +95,10 @@ export default function CollectionRecap({ open, onClose }: Props) {
 
   const slide = slides[index] || null;
 
-  const shareSlide = async () => {
-    if (!stageRef.current || !slide) return;
+  const exportSlide = async (mode: "share" | "download") => {
+    if (!slide) return;
     setSharing(true);
     try {
-      const node = stageRef.current;
       const width = 1080;
       const height = 1920;
       const canvas = document.createElement("canvas");
@@ -246,6 +247,25 @@ export default function CollectionRecap({ open, onClose }: Props) {
           y += 68;
         }
         paintText(t("recap.rare_footer"), 80, y + 20, 36, "#5c3310", "700");
+      } else if (slide.kind === "iso") {
+        paintText(t("recap.iso_kicker"), 80, y, 34, "#f6e7a8");
+        y += 70;
+        const posterW = 680;
+        const posterH = posterW * 1.42;
+        await drawWantedPosterOnCanvas(ctx, {
+          x: (width - posterW) / 2,
+          y,
+          w: posterW,
+          h: posterH,
+          photoUrl: slide.imageUrl,
+          name: slide.member || slide.itemName || "ISO",
+        });
+        y += posterH + 60;
+        for (const line of wrap(t("recap.iso_title"), width - 160, 56)) {
+          paintText(line, 80, y, 56, "#fff8e8", "900");
+          y += 68;
+        }
+        if (slide.member) paintText(slide.member, 80, y + 10, 36, "rgba(255,255,255,0.85)", "700");
       } else if (slide.kind === "outro") {
         paintText(t("recap.outro_kicker"), 80, y, 34, kickerColor);
         y += 80;
@@ -271,21 +291,23 @@ export default function CollectionRecap({ open, onClose }: Props) {
         }
       }
 
-      paintText("mykpopbinder.com", 80, height - 80, 28, "rgba(255,255,255,0.55)", "700");
+      await drawBrandFooter(ctx, width, height, { light: slide.kind === "rare" });
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) return;
       const file = new File([blob], `mkb-recap-${slide.kind}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: t("recap.open") });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = file.name;
-        a.click();
-        URL.revokeObjectURL(url);
+      const title = t("recap.open");
+      const text = `${title} · mykpopbinder.com`;
+      if (mode === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title, text, url: "https://www.mykpopbinder.com" });
+        return;
       }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(url);
     } catch {
       /* ignore cancel / share errors */
     } finally {
@@ -343,42 +365,23 @@ export default function CollectionRecap({ open, onClose }: Props) {
         <div style={{ position: "absolute", top: 22, right: 12, zIndex: 4, display: "flex", gap: 8 }}>
           <button
             type="button"
-            onClick={() => void shareSlide()}
+            onClick={() => void exportSlide("download")}
             disabled={!slide || busy || sharing}
-            title={t("recap.share")}
-            style={{
-              border: "none",
-              background: "rgba(0,0,0,0.35)",
-              color: "#fff",
-              borderRadius: 999,
-              width: 40,
-              height: 40,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-            }}
+            title={t("recap.download")}
+            style={recapIconBtn}
           >
-            <Share2 size={18} />
+            <Download size={18} />
           </button>
           <button
             type="button"
-            data-kbd="cancel"
-            onClick={onClose}
-            aria-label={t("recap.close")}
-            style={{
-              border: "none",
-              background: "rgba(0,0,0,0.35)",
-              color: "#fff",
-              borderRadius: 999,
-              width: 40,
-              height: 40,
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-            }}
+            onClick={() => void exportSlide("share")}
+            disabled={!slide || busy || sharing}
+            title={t("recap.share")}
+            style={recapIconBtn}
           >
+            <Share2 size={18} />
+          </button>
+          <button type="button" data-kbd="cancel" onClick={onClose} aria-label={t("recap.close")} style={recapIconBtn}>
             <X size={18} />
           </button>
         </div>
@@ -631,6 +634,27 @@ function SlideBody({
     );
   }
 
+  if (slide.kind === "iso") {
+    return (
+      <div className="recap-slide-in" style={{ display: "grid", gap: 14, marginTop: 12 }}>
+        <span style={kicker}>{t("recap.iso_kicker")}</span>
+        <div style={{ justifySelf: "center", width: "min(100%, 240px)", aspectRatio: "3 / 4.2" }}>
+          <WesternWantedFrame name={slide.member || slide.itemName || "ISO"} variant="modal">
+            <img src={slide.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          </WesternWantedFrame>
+        </div>
+        <h2 style={title}>{t("recap.iso_title")}</h2>
+        <p style={body}>{slide.member || slide.itemName}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+          <img src="/icons/icon-192.png" alt="" width={20} height={20} style={{ borderRadius: 5 }} />
+          <span style={{ fontSize: 12, fontWeight: 800, opacity: 0.8 }}>mykpopbinder.com</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (slide.kind !== "outro") return null;
+
   return (
     <div className="recap-slide-in" style={{ display: "grid", gap: 18, marginTop: 18 }}>
       <span style={kicker}>{t("recap.outro_kicker")}</span>
@@ -646,6 +670,19 @@ function SlideBody({
     </div>
   );
 }
+
+const recapIconBtn: CSSProperties = {
+  border: "none",
+  background: "rgba(0,0,0,0.35)",
+  color: "#fff",
+  borderRadius: 999,
+  width: 40,
+  height: 40,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  cursor: "pointer",
+};
 
 const kicker: CSSProperties = {
   fontSize: 11,

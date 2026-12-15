@@ -38,6 +38,12 @@ export type RecapSlide =
       holders: number;
     }
   | {
+      kind: "iso";
+      itemName: string;
+      member: string | null;
+      imageUrl: string;
+    }
+  | {
       kind: "outro";
       totalCards: number;
       topMember: string | null;
@@ -127,10 +133,11 @@ export async function buildCollectionRecap(
     };
   }
 
-  const [{ data: profile }, haveRows] = await Promise.all([
-    admin.from("profiles").select("display_name, bias_by_group").eq("user_id", userId).maybeSingle(),
+  const [profilePack, haveRows] = await Promise.all([
+    fetchRecapProfile(admin, userId),
     fetchAllHave(admin, userId),
   ]);
+  const profile = profilePack;
 
   const displayName = String(profile?.display_name || "MKBees");
   if (!haveRows.length) {
@@ -288,6 +295,9 @@ export async function buildCollectionRecap(
     });
   }
 
+  const isoSlide = await resolveIsoSlide(admin, userId, profile?.iso_item_id ?? null);
+  if (isoSlide) slides.push(isoSlide);
+
   slides.push({
     kind: "outro",
     totalCards,
@@ -296,4 +306,68 @@ export async function buildCollectionRecap(
   });
 
   return { slides, empty: totalCards === 0 };
+}
+
+async function fetchRecapProfile(
+  admin: SupabaseClient,
+  userId: string,
+): Promise<{ display_name: string | null; bias_by_group: unknown; iso_item_id: number | null } | null> {
+  const withIso = await admin
+    .from("profiles")
+    .select("display_name, bias_by_group, iso_item_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!withIso.error) {
+    return {
+      display_name: withIso.data?.display_name ?? null,
+      bias_by_group: withIso.data?.bias_by_group ?? null,
+      iso_item_id: withIso.data?.iso_item_id != null ? Number(withIso.data.iso_item_id) : null,
+    };
+  }
+  const fallback = await admin
+    .from("profiles")
+    .select("display_name, bias_by_group")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (fallback.error) throw new Error(fallback.error.message);
+  return {
+    display_name: fallback.data?.display_name ?? null,
+    bias_by_group: fallback.data?.bias_by_group ?? null,
+    iso_item_id: null,
+  };
+}
+
+async function resolveIsoSlide(
+  admin: SupabaseClient,
+  userId: string,
+  isoItemId: number | null,
+): Promise<Extract<RecapSlide, { kind: "iso" }> | null> {
+  let itemId = isoItemId && Number.isFinite(isoItemId) ? isoItemId : null;
+
+  if (!itemId) {
+    const { data } = await admin
+      .from("user_item_statuses")
+      .select("item_id")
+      .eq("user_id", userId)
+      .in("status", ["wishlist", "wish"])
+      .gt("qty", 0)
+      .limit(1)
+      .maybeSingle();
+    itemId = data?.item_id != null ? Number(data.item_id) : null;
+  }
+  if (!itemId) return null;
+
+  const { data: item } = await admin
+    .from("items")
+    .select("id, name, image_url, member, version")
+    .eq("id", itemId)
+    .maybeSingle();
+  if (!item?.image_url || String(item.version || "") === "personal") return null;
+
+  return {
+    kind: "iso",
+    itemName: String(item.name || "Photocard").trim() || "Photocard",
+    member: prettyMemberLabel(item.member) || null,
+    imageUrl: item.image_url,
+  };
 }

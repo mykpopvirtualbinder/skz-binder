@@ -48,8 +48,11 @@
     "next": "Siguiente",
     "prev": "Anterior",
     "share": "Compartir",
+    "download": "Descargar",
     "saving": "Guardando…",
     "share_done": "Imagen lista",
+    "iso_kicker": "TU ISO",
+    "iso_title": "La que buscas (WANTED)",
     "cover_kicker": "TU COLECCIÓN",
     "cover_title": "Tu colección según My K-pop Binder",
     "cover_sub": "Hola {name}. Esto es lo que dice tu binder.",
@@ -73,6 +76,31 @@
     "outro_sub": "{n} cards y contando{top}.",
     "outro_top": " · Bias real: {name}",
     "outro_cta": "Vuelve a la biblioteca o al market cuando quieras."
+  },
+  "yearbook": {
+    "open": "Anuario",
+    "title": "Anuario del coleccionista {year}",
+    "loading": "Montando tu anuario…",
+    "empty": "Necesitas más photocards en Have para generar el anuario.",
+    "error": "No se ha podido cargar el anuario.",
+    "close": "Cerrar",
+    "share": "Compartir",
+    "download": "Descargar",
+    "iso_title": "Tu ISO (WANTED)",
+    "iso_pick": "Elegir ISO",
+    "iso_empty": "Añade cards a Wishlist para elegir tu ISO con cartel Wanted.",
+    "iso_badge": "ISO · WANTED",
+    "awards": {
+      "of_the_year": "Photocard del año",
+      "hardest": "Más difícil de conseguir",
+      "most_expensive": "Más costosa",
+      "best_buy": "Mejor compra",
+      "bias": "Bias del binder",
+      "oldest": "Más memorable",
+      "star_group": "Mejor diseño general",
+      "most_copies": "Outfit favorito",
+      "underrated": "Más subestimada"
+    }
   },
   "settings": {
     "title": "Ajustes de Perfil",

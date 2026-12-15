@@ -25,6 +25,7 @@ import Footer from "../components/footer";
 import Header from "../components/header"; // 👈 Añadido el Header
 import PushNotificationsCard from "../components/PushNotificationsCard";
 import CollectionRecap from "../components/CollectionRecap";
+import CollectionYearbook from "../components/CollectionYearbook";
 import { requestAddToHomeScreen } from "../components/AddToHomeScreen";
 import { dispatchWebPush } from "@/lib/push-client";
 import {
@@ -33,7 +34,7 @@ import {
   Camera, X, Wallet, TrendingUp, CheckCheck, Trash2,
   Loader2, Mail, MailOpen, Send, ImageIcon, Crown, Star,
   Languages, RefreshCw, AlertTriangle, Repeat2, PenLine, LayoutDashboard, ExternalLink,
-  Smartphone
+  Smartphone, Trophy
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useGlobal } from "../context/GlobalContext";
@@ -632,6 +633,7 @@ function MePageContent() {
   const [marketWts, setMarketWts] = useState<any[]>([]);
   const [tab, setTab] = useState<TabKey>("home");
   const [recapOpen, setRecapOpen] = useState(false);
+  const [yearbookOpen, setYearbookOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
 
@@ -2418,6 +2420,31 @@ function MePageContent() {
                     ) : null}
                   </div>
                   <CollectionSummary counts={collectionCounts} wishlist={stats.wishlist} />
+                  {!isViewingOtherUser ? (
+                    <button
+                      type="button"
+                      onClick={() => setYearbookOpen(true)}
+                      style={{
+                        marginTop: 18,
+                        width: "100%",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 10,
+                        border: "1px solid var(--color-border)",
+                        background: "linear-gradient(135deg, var(--bg-soft), var(--bg-card))",
+                        color: "var(--text-main)",
+                        borderRadius: 16,
+                        padding: "14px 16px",
+                        fontWeight: 900,
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Trophy size={16} style={{ color: "var(--color-primary)" }} />
+                      {t("yearbook.open")}
+                    </button>
+                  ) : null}
                 </div>
                 <div className="me-panel-card" style={{ backgroundColor: "var(--bg-soft)", padding: "30px", borderRadius: "24px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
                   <h3 style={{ color: "var(--me-tab-accent)", fontWeight: 900, fontSize: "18px", margin: "0 0 20px 0", display: "flex", alignItems: "center", gap: "10px" }}><Wallet size={20}/> {t('me.est_value')}</h3>
@@ -3400,7 +3427,10 @@ function MePageContent() {
       <Footer />
 
       {!isViewingOtherUser ? (
-        <CollectionRecap open={recapOpen} onClose={() => setRecapOpen(false)} />
+        <>
+          <CollectionRecap open={recapOpen} onClose={() => setRecapOpen(false)} />
+          <CollectionYearbook open={yearbookOpen} onClose={() => setYearbookOpen(false)} />
+        </>
       ) : null}
 
       <style jsx global>{`
