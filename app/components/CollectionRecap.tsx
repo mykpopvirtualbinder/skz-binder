@@ -282,18 +282,26 @@ export default function CollectionRecap({ open, onClose }: Props) {
         }
         paintText(t("recap.rare_footer"), 80, y + 20, 36, "#5c3310", "700");
       } else if (slide.kind === "iso") {
-        // Cartel premium a pantalla casi completa (ya incluye branding).
-        const posterW = 920;
-        const posterH = posterW * (1024 / 716);
-        const posterY = Math.max(120, (height - posterH) / 2 - 40);
-        await drawWantedPosterOnCanvas(ctx, {
-          x: (width - posterW) / 2,
-          y: posterY,
-          w: posterW,
-          h: posterH,
-          photoUrl: slide.imageUrl,
-          tone: "iso",
-        });
+        if (slide.imageUrl) {
+          const posterW = 920;
+          const posterH = posterW * (1024 / 716);
+          const posterY = Math.max(120, (height - posterH) / 2 - 40);
+          await drawWantedPosterOnCanvas(ctx, {
+            x: (width - posterW) / 2,
+            y: posterY,
+            w: posterW,
+            h: posterH,
+            photoUrl: slide.imageUrl,
+            tone: "iso",
+          });
+        } else {
+          paintText(t("recap.iso_kicker"), 80, y, 34, "#f6e7a8");
+          y += 80;
+          for (const line of wrap(t("recap.iso_empty"), width - 160, 40)) {
+            paintText(line, 80, y, 40, "rgba(255,255,255,0.85)", "700");
+            y += 52;
+          }
+        }
       } else if (slide.kind === "outro") {
         paintText(t("recap.outro_kicker"), 80, y, 34, kickerColor);
         y += 80;
@@ -447,16 +455,25 @@ export default function CollectionRecap({ open, onClose }: Props) {
             <p style={{ marginTop: 80, fontWeight: 800, textAlign: "center", padding: 16 }}>{t("recap.empty")}</p>
           ) : slide?.kind === "iso" ? (
             <div className="recap-slide-in" style={{ display: "grid", gap: 12, marginTop: 8, justifyItems: "center" }}>
-              <div style={{ width: "min(100%, 300px)", aspectRatio: "716 / 1024" }}>
-                <WesternWantedFrame tone="iso" variant="modal">
-                  <img
-                    src={slide.imageUrl}
-                    alt=""
-                    style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                  />
-                </WesternWantedFrame>
-              </div>
-              {isoCandidates.length > 1 ? (
+              <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: "0.14em", textTransform: "uppercase", color: "#f6e7a8" }}>
+                {t("recap.iso_kicker")}
+              </span>
+              {slide.imageUrl ? (
+                <div style={{ width: "min(100%, 300px)", aspectRatio: "716 / 1024" }}>
+                  <WesternWantedFrame tone="iso" variant="modal">
+                    <img
+                      src={slide.imageUrl}
+                      alt=""
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  </WesternWantedFrame>
+                </div>
+              ) : (
+                <p style={{ margin: 0, textAlign: "center", fontWeight: 800, fontSize: 14, opacity: 0.85, padding: "0 12px" }}>
+                  {t("recap.iso_empty")}
+                </p>
+              )}
+              {isoCandidates.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setIsoPickerOpen((v) => !v)}
@@ -474,7 +491,7 @@ export default function CollectionRecap({ open, onClose }: Props) {
                   {t("recap.iso_pick")}
                 </button>
               ) : null}
-              {isoPickerOpen && isoCandidates.length > 1 ? (
+              {isoPickerOpen && isoCandidates.length > 0 ? (
                 <div
                   style={{
                     display: "grid",

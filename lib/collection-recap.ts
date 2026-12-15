@@ -39,10 +39,10 @@ export type RecapSlide =
     }
   | {
       kind: "iso";
-      itemId: number;
+      itemId: number | null;
       itemName: string;
       member: string | null;
-      imageUrl: string;
+      imageUrl: string | null;
     }
   | {
       kind: "outro";
@@ -375,7 +375,13 @@ async function loadIsoPack(
   const preferred = isoItemId && Number.isFinite(isoItemId) ? isoItemId : null;
   const ids = [...wishIds];
   if (preferred != null && !ids.includes(preferred)) ids.unshift(preferred);
-  if (!ids.length) return { slide: null, candidates: [] };
+  // Siempre hay slide ISO en el wrapped (aunque aún no haya wishlist).
+  if (!ids.length) {
+    return {
+      slide: { kind: "iso", itemId: null, itemName: "", member: null, imageUrl: null },
+      candidates: [],
+    };
+  }
 
   const items = await fetchItems(admin, ids);
   const candidates: RecapIsoCandidate[] = [];
@@ -388,7 +394,12 @@ async function loadIsoPack(
       itemName: item.name,
     });
   }
-  if (!candidates.length) return { slide: null, candidates: [] };
+  if (!candidates.length) {
+    return {
+      slide: { kind: "iso", itemId: null, itemName: "", member: null, imageUrl: null },
+      candidates: [],
+    };
+  }
 
   const pick =
     (preferred != null ? candidates.find((c) => c.itemId === preferred) : null) ||
