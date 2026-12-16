@@ -3304,56 +3304,114 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   };
   paintItems();
   const firstLen = (first.data ?? []).length;
-  setLoadingMore(firstLen === PAGE);
+  setLoadingMore(true);
   setLoading(false);
   if (!silent) setStatus(user ? "Stock listo — cargando catálogo…" : "Cargando catálogo…");
 
-  const fetchCatalogPage = async (from: number) => {
-    let lastError: { message?: string } | null = null;
+  const fetchCatalogApiPage = async (from: number) => {
+    let lastMessage = "error de red";
     for (let attempt = 0; attempt < 4; attempt++) {
       if (catalogLoadGenRef.current !== loadGen) return { aborted: true as const, batch: [] as any[], error: null };
-      const { data, error } = await supabase
-        .from("items")
-        .select(itemSelect)
-        .order("id", { ascending: true })
-        .range(from, from + PAGE - 1);
-      if (!error) return { aborted: false as const, batch: data ?? [], error: null };
-      lastError = error;
+      try {
+        const res = await fetch(`/api/library-items-catalog?from=${from}&limit=${PAGE}`, { cache: "no-store" });
+        if (!res.ok) {
+          lastMessage = `HTTP ${res.status}`;
+        } else {
+          const json = (await res.json()) as { rows?: any[]; error?: string };
+          if (json.error) {
+            lastMessage = json.error;
+          } else {
+            return { aborted: false as const, batch: json.rows ?? [], error: null };
+          }
+        }
+      } catch (e: unknown) {
+        lastMessage = e instanceof Error ? e.message : "error de red";
+      }
       await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
     }
-    return { aborted: false as const, batch: [] as any[], error: lastError };
+    return { aborted: false as const, batch: [] as any[], error: lastMessage };
   };
 
   const restPromise = (async () => {
-    if (firstLen < PAGE) {
-      if (catalogLoadGenRef.current === loadGen) catalogLoadedRef.current = true;
-      return;
-    }
-    let from = PAGE;
-    let pagesSincePaint = 0;
-    while (true) {
-      const { aborted, batch, error } = await fetchCatalogPage(from);
-      if (aborted) return;
-      if (error) {
-        // Keep whatever we have painted; surface the stall so the banner does not lie.
-        if (catalogLoadGenRef.current === loadGen) {
-          setError(`Catálogo incompleto (página ~${Math.floor(from / PAGE) + 1}): ${error.message || "error de red"}`);
-        }
-        break;
+    // Same-origin API (service role) — browser→Supabase pagination was stalling ~page 76.
+    let expected = 0;
+    try {
+      const metaRes = await fetch("/api/library-items-catalog?meta=1", { cache: "no-store" });
+      if (metaRes.ok) {
+        const meta = (await metaRes.json()) as { count?: number };
+        expected = Number(meta.count) || 0;
       }
-      pushRows(batch);
-      pagesSincePaint += 1;
-      if (pagesSincePaint >= 2 || batch.length < PAGE) {
-        pagesSincePaint = 0;
+    } catch {
+      /* fall back to open-ended crawl */
+    }
+    if (catalogLoadGenRef.current !== loadGen) return;
+
+    const offsets: number[] = [];
+    if (expected > 0) {
+      for (let from = 0; from < expected; from += PAGE) offsets.push(from);
+    } else if (firstLen === PAGE) {
+      // Unknown total: keep walking until a short page.
+      let from = 0;
+      while (true) {
+        const { aborted, batch, error } = await fetchCatalogApiPage(from);
+        if (aborted) return;
+        if (error) {
+          if (catalogLoadGenRef.current === loadGen) {
+            setError(`Catálogo incompleto (offset ${from}): ${error}`);
+          }
+          break;
+        }
+        pushRows(batch);
         startTransition(() => {
           paintItems();
         });
+        if (batch.length < PAGE) break;
+        from += PAGE;
       }
-      if (batch.length < PAGE) break;
-      from += PAGE;
+      if (catalogLoadGenRef.current !== loadGen) return;
+      catalogLoadedRef.current = true;
+      startTransition(() => {
+        paintItems();
+      });
+      return;
+    } else {
+      if (catalogLoadGenRef.current === loadGen) catalogLoadedRef.current = true;
+      return;
     }
+
+    const CONCURRENCY = 3;
+    let next = 0;
+    let hardError: string | null = null;
+    let pagesSincePaint = 0;
+    const workers = Array.from({ length: Math.min(CONCURRENCY, offsets.length) }, async () => {
+      while (true) {
+        if (catalogLoadGenRef.current !== loadGen || hardError) return;
+        const i = next++;
+        if (i >= offsets.length) return;
+        const from = offsets[i]!;
+        const { aborted, batch, error } = await fetchCatalogApiPage(from);
+        if (aborted) return;
+        if (error) {
+          hardError = `Catálogo incompleto (offset ${from}): ${error}`;
+          return;
+        }
+        pushRows(batch);
+        pagesSincePaint += 1;
+        if (pagesSincePaint >= 2) {
+          pagesSincePaint = 0;
+          startTransition(() => {
+            paintItems();
+          });
+        }
+      }
+    });
+    await Promise.all(workers);
     if (catalogLoadGenRef.current !== loadGen) return;
-    catalogLoadedRef.current = true;
+    if (hardError) {
+      setError(hardError);
+    } else {
+      catalogLoadedRef.current = true;
+    }
     startTransition(() => {
       paintItems();
     });
