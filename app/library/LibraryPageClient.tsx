@@ -2791,6 +2791,10 @@ function LibraryContent() {
         const [fMultiQty, setFMultiQty] = useState(false);
         const catalogRawRef = useRef<any[]>([]);
         const catalogLoadedRef = useRef(false);
+        const catalogLoadGenRef = useRef(0);
+        const vacantItemIdsRef = useRef<Set<number>>(new Set());
+        const catalogRef = useRef(catalog);
+        catalogRef.current = catalog;
         const [selectMode, setSelectMode] = useState(false);
         const [selectedIds, setSelectedIds] = useState<number[]>([]);
         const [removalByItem, setRemovalByItem] = useState<Record<number, string>>({});
@@ -3118,11 +3122,13 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
       seen.add(id);
       catalogRawRef.current.push(row);
     }
-    const itemsData = mapCatalogItemRows(catalogRawRef.current, catalog);
+    const itemsData = mapCatalogItemRows(catalogRawRef.current, catalogRef.current);
     setItems(itemsData);
     return;
   }
 
+  const loadGen = ++catalogLoadGenRef.current;
+  catalogLoadedRef.current = false;
   setLoadingMore(true);
 
   const personalRowsTask = (async () => {
@@ -3216,7 +3222,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
           if (data.length < PAGE) break;
         }
         const rows = await personalRowsTask;
-        setPersonalItems(mapCatalogItemRows(rows, catalog, true).filter((it) => owned.has(it.id)));
+        setPersonalItems(mapCatalogItemRows(rows, catalogRef.current, true).filter((it) => owned.has(it.id)));
       } catch {
         /* las personalizadas no bloquean el catálogo */
       }
@@ -3259,7 +3265,11 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   ]);
   setRemovalByItem(notice.removal);
   setLockedByItem(notice.locked);
-  const dropVacant = (rows: ItemRow[]) => (notice.vacant.size ? rows.filter((it) => !notice.vacant.has(it.id)) : rows);
+  vacantItemIdsRef.current = notice.vacant;
+  const dropVacant = (rows: ItemRow[]) => {
+    const vacant = vacantItemIdsRef.current;
+    return vacant.size ? rows.filter((it) => !vacant.has(it.id)) : rows;
+  };
   if (first.error) {
     setError(first.error.message);
     setLoading(false);
@@ -3280,8 +3290,9 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   pushRows(ownedItemRows);
   pushRows(first.data);
   const paintItems = () => {
+    if (catalogLoadGenRef.current !== loadGen) return;
     catalogRawRef.current = all.slice();
-    const itemsData = dropVacant(mapCatalogItemRows(all, catalog));
+    const itemsData = dropVacant(mapCatalogItemRows(all, catalogRef.current));
     setItems(itemsData);
     setCardFace((prev) => {
       const next = { ...prev };
@@ -3297,24 +3308,51 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   setLoading(false);
   if (!silent) setStatus(user ? "Stock listo — cargando catálogo…" : "Cargando catálogo…");
 
-  const restPromise = (async () => {
-    if (firstLen < PAGE) {
-      catalogLoadedRef.current = true;
-      return;
-    }
-    let from = PAGE;
-    while (true) {
+  const fetchCatalogPage = async (from: number) => {
+    let lastError: { message?: string } | null = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (catalogLoadGenRef.current !== loadGen) return { aborted: true as const, batch: [] as any[], error: null };
       const { data, error } = await supabase
         .from("items")
         .select(itemSelect)
         .order("id", { ascending: true })
         .range(from, from + PAGE - 1);
-      if (error) break;
-      const batch = data ?? [];
+      if (!error) return { aborted: false as const, batch: data ?? [], error: null };
+      lastError = error;
+      await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+    }
+    return { aborted: false as const, batch: [] as any[], error: lastError };
+  };
+
+  const restPromise = (async () => {
+    if (firstLen < PAGE) {
+      if (catalogLoadGenRef.current === loadGen) catalogLoadedRef.current = true;
+      return;
+    }
+    let from = PAGE;
+    let pagesSincePaint = 0;
+    while (true) {
+      const { aborted, batch, error } = await fetchCatalogPage(from);
+      if (aborted) return;
+      if (error) {
+        // Keep whatever we have painted; surface the stall so the banner does not lie.
+        if (catalogLoadGenRef.current === loadGen) {
+          setError(`Catálogo incompleto (página ~${Math.floor(from / PAGE) + 1}): ${error.message || "error de red"}`);
+        }
+        break;
+      }
       pushRows(batch);
+      pagesSincePaint += 1;
+      if (pagesSincePaint >= 2 || batch.length < PAGE) {
+        pagesSincePaint = 0;
+        startTransition(() => {
+          paintItems();
+        });
+      }
       if (batch.length < PAGE) break;
       from += PAGE;
     }
+    if (catalogLoadGenRef.current !== loadGen) return;
     catalogLoadedRef.current = true;
     startTransition(() => {
       paintItems();
@@ -3322,26 +3360,29 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   })();
 
   const [gRes, aRes] = await Promise.all([groupsPromise, albumsPromise]);
-  if (!gRes.error && gRes.data) {
-    const map: Record<number, string> = {};
-    gRes.data.forEach((g: any) => {
-      map[g.id] = (g.name ?? `Grupo ${g.id}`).trim();
-    });
-    setGroupNameById(map);
-  }
-  if (!aRes.error && aRes.data) {
-    const map: Record<number, { name: string; release_date: string | null; group_id: number | null }> = {};
-    aRes.data.forEach((a: any) => {
-      map[a.id] = {
-        name: (a.name ?? `Álbum ${a.id}`).trim(),
-        release_date: a.release_date ?? null,
-        group_id: Number.isFinite(Number(a.group_id)) ? Number(a.group_id) : null,
-      };
-    });
-    setAlbumById(map);
+  if (catalogLoadGenRef.current === loadGen) {
+    if (!gRes.error && gRes.data) {
+      const map: Record<number, string> = {};
+      gRes.data.forEach((g: any) => {
+        map[g.id] = (g.name ?? `Grupo ${g.id}`).trim();
+      });
+      setGroupNameById(map);
+    }
+    if (!aRes.error && aRes.data) {
+      const map: Record<number, { name: string; release_date: string | null; group_id: number | null }> = {};
+      aRes.data.forEach((a: any) => {
+        map[a.id] = {
+          name: (a.name ?? `Álbum ${a.id}`).trim(),
+          release_date: a.release_date ?? null,
+          group_id: Number.isFinite(Number(a.group_id)) ? Number(a.group_id) : null,
+        };
+      });
+      setAlbumById(map);
+    }
   }
 
   void Promise.all([treePromise, restPromise, membersPromise]).then(async () => {
+    if (catalogLoadGenRef.current !== loadGen) return;
     if (!(user && !uParam)) {
       setRemovalByItem({});
       setLockedByItem({});
@@ -3350,14 +3391,22 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     if (!silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
     setLoadingMore(false);
   });
-}, [loadPlacedAcrossBinder, rebuildInvMap, uParam, catalog]);
+}, [loadPlacedAcrossBinder, rebuildInvMap, uParam]);
 useEffect(() => {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   loadAll().catch((e: any) => {
     setError(e?.message ?? "Error cargando la library");
     setLoading(false);
+    setLoadingMore(false);
   });
 }, [loadAll]);
+// Remap when catalog tab changes without re-crawling 10k rows.
+useEffect(() => {
+  if (!catalogRawRef.current.length) return;
+  const vacant = vacantItemIdsRef.current;
+  const mapped = mapCatalogItemRows(catalogRawRef.current, catalog);
+  setItems(vacant.size ? mapped.filter((it) => !vacant.has(it.id)) : mapped);
+}, [catalog]);
 useEffect(() => {
   const onDown = (e: MouseEvent) => {
     const path = (e.composedPath?.() ?? []) as Array<EventTarget>;
