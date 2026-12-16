@@ -57,3 +57,6 @@ node_modules
 
 .venv-rembg/
 .u2net/
+
+# Local Drive import staging
+.drive-import-staging/

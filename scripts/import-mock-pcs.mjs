@@ -145,6 +145,18 @@ async function ensureAlbum(name, group_id) {
   throw new Error(`ensureAlbum: no pude asegurar el álbum "${safeName}"`);
 }
 
+const albumExistsCache = new Map(); // id -> boolean
+async function albumExists(albumId) {
+  const id = Number(albumId);
+  if (!Number.isFinite(id) || id <= 0) return false;
+  if (albumExistsCache.has(id)) return albumExistsCache.get(id);
+  const { data, error } = await supabase.from("albums").select("id").eq("id", id).maybeSingle();
+  if (error) throw error;
+  const ok = Boolean(data?.id);
+  albumExistsCache.set(id, ok);
+  return ok;
+}
+
 async function upsertItemByImageUrl(payload, idByDecodedUrl) {
   const decoded = decodeUrlPath(payload.image_url).toLowerCase();
   const existingId = idByDecodedUrl.get(decoded);
@@ -207,7 +219,10 @@ async function upsertItemByImageUrl(payload, idByDecodedUrl) {
   }
 
   const { data: insertedRow, error: insErr } = await supabase.from("items").insert(payload).select("id").single();
-  if (insErr) throw insErr;
+  if (insErr) {
+    const detail = `image_url=${payload.image_url} album_id=${payload.album_id} group_id=${payload.group_id}`;
+    throw new Error(`${insErr.message || insErr} | ${detail}`);
+  }
   if (insertedRow?.id) idByDecodedUrl.set(decoded, insertedRow.id);
   return "insert";
 }
@@ -216,11 +231,32 @@ function albumSlugFromImageUrl(imageUrl) {
   const u = String(imageUrl || "");
   const albumEra = u.match(/\/album\/(?:korean|japanese|taiwanese|taiwan)\/([^/]+)\//i);
   if (albumEra?.[1]) return albumEra[1];
+  const albumsPath = u.match(/\/albums\/(?:korean|japanese|taiwanese|taiwan)\/([^/]+)\//i);
+  if (albumsPath?.[1]) return albumsPath[1];
+  const koreanAlbum = u.match(/\/korean-albums?\/([^/]+)\//i);
+  if (koreanAlbum?.[1]) return koreanAlbum[1];
+  const japaneseAlbum = u.match(/\/japanese-albums?\/([^/]+)\//i);
+  if (japaneseAlbum?.[1]) return japaneseAlbum[1];
   const sg = u.match(/\/seasons-greetings\/(?:korean|japanese|taiwanese)\/([^/]+)\//i);
   if (sg?.[1]) return `seasons-greetings-${sg[1]}`;
-  const ev = u.match(/\/eventos\/(?:events|tour|pop-ups)\/([^/]+)\//i);
+  const ev = u.match(/\/events?\/(?:tours|pop-ups|fan-meetings|meet-&-greet)\/([^/]+)\//i);
   if (ev?.[1]) return ev[1];
+  const ev2 = u.match(/\/eventos\/(?:events|tour|pop-ups)\/([^/]+)\//i);
+  if (ev2?.[1]) return ev2[1];
   return "";
+}
+
+/** Nombre de álbum legible desde la ruta (p. ej. maxident → Maxident). */
+function albumNameFromPath(imageUrl) {
+  const slug = albumSlugFromImageUrl(imageUrl);
+  if (!slug) return "";
+  try {
+    return decodeURIComponent(slug)
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch {
+    return slug;
+  }
 }
 
 function decodeUrlPath(u) {
@@ -276,10 +312,14 @@ async function main() {
     const dir = decoded.replace(/\/[^/]+$/, "");
     if (dir && it.album_id && !albumIdByDir.has(dir)) albumIdByDir.set(dir, it.album_id);
   }
-  function albumIdFromSiblings(imageUrl) {
+  async function albumIdFromSiblings(imageUrl) {
     let dir = decodeUrlPath(imageUrl).replace(/\/[^/]+$/, "");
     while (dir.includes("/mock-pcs/")) {
-      if (albumIdByDir.has(dir)) return albumIdByDir.get(dir);
+      if (albumIdByDir.has(dir)) {
+        const cand = albumIdByDir.get(dir);
+        if (await albumExists(cand)) return cand;
+        albumIdByDir.delete(dir);
+      }
       const next = dir.replace(/\/[^/]+$/, "");
       if (next === dir) break;
       dir = next;
@@ -313,9 +353,14 @@ async function main() {
       : await ensureGroup(r.group_name || "Stray Kids");
 
     const album_id_num = Number(r.album_id);
-    let album_id = albumIdFromSiblings(image_url) || (Number.isFinite(album_id_num) && album_id_num > 0 ? album_id_num : 0);
+    let album_id = (await albumIdFromSiblings(image_url)) || (Number.isFinite(album_id_num) && album_id_num > 0 ? album_id_num : 0);
+    // IDs huérfanos en items viejos rompen el FK items_album_id_fkey.
+    if (album_id && !(await albumExists(album_id))) {
+      album_id = 0;
+    }
     if (!album_id) {
-      const rawAlbumSlug = r.album_name || albumSlugFromImageUrl(image_url) || "Unsorted";
+      const fromPath = albumNameFromPath(image_url);
+      const rawAlbumSlug = fromPath || r.album_name || albumSlugFromImageUrl(image_url) || "Unsorted";
       let albumName;
       try { albumName = decodeURIComponent(rawAlbumSlug); } catch { albumName = rawAlbumSlug; }
       album_id = await ensureAlbum(albumName, group_id);
