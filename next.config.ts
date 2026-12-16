@@ -237,6 +237,25 @@ const nextConfig: NextConfig = {
           source: "/mock-pcs/groups/:group/others/seasons-greetings/:region/:year/photocards/:path*",
           destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:region/:year/:path*",
         },
+        // SKZ2020 SG (JP): files live at japanese-albums/skz2020/*, not under album/ or pob/
+        {
+          source:
+            "/mock-pcs/groups/:group/albums/japanese/skz2020/photocards/:path*",
+          destination:
+            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/:path*",
+        },
+        {
+          source:
+            "/mock-pcs/groups/:group/albums/japanese/skz2020/pobs/skz2020-pc-calendar/:path*",
+          destination:
+            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
+        },
+        {
+          source:
+            "/mock-pcs/groups/:group/albums/japanese/skz2020/skz2020-pc-calendar/:path*",
+          destination:
+            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
+        },
         // New local tree → production tree (file missing on Vercel)
         ...albumSidecarMockPcRewrites(),
         {
