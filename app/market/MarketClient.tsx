@@ -4,7 +4,7 @@ import Footer from "../components/footer";
 import CatalogLoadingFun from "../components/CatalogLoadingFun";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
-import { resolveWtsKoins, stripWtsKoinsMark, parseWtsListingExtras } from "@/lib/wts-koins-mark";
+import { resolveWtsKoins, stripWtsKoinsMark, parseWtsListingExtras, withWtsKoinsMark, withWtsListingMarks } from "@/lib/wts-koins-mark";
 import GomPanel from "./GomPanel";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -17,6 +17,8 @@ import { formatCollectionOptionLabel, sortCollectionEntries } from "@/lib/collec
 import { prettyMemberLabel as canonicalMemberLabel } from "@/lib/member-labels";
 import { MERCH_ALBUM_DB_CATEGORY } from "@/lib/merch-album-filter-meta";
 import { getCurrencyOptions } from "../library/currencyOptions";
+import WtsListingModal from "../library/WtsListingModal";
+import WttListingModal from "../library/WttListingModal";
 import { requireLoggedIn } from "@/lib/auth-gate";
 import { withdrawMarketListing, type WithdrawReason } from "@/lib/market-withdraw";
 import { adminRemoveContent } from "@/lib/admin-moderate-client";
@@ -41,6 +43,7 @@ import {
   Send,
   Tag,
   Trash2,
+  Pencil,
   Camera,
   BookText,
   ChevronDown,
@@ -543,6 +546,9 @@ const [currentUserId, setCurrentUserId] = useState<string | null>(null); // Para
   const [withdrawReason, setWithdrawReason] = useState<WithdrawReason | null>(null);
   const [stockQtyInput, setStockQtyInput] = useState("");
   const withdrawClosedAt = useRef(0);
+  const [manageAd, setManageAd] = useState<MarketAd | null>(null);
+  const [editAd, setEditAd] = useState<MarketAd | null>(null);
+  const [editWttMessage, setEditWttMessage] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -1001,6 +1007,7 @@ const [currentUserId, setCurrentUserId] = useState<string | null>(null); // Para
 
   const openWithdraw = (ad: MarketAd) => {
     if (Date.now() - withdrawClosedAt.current < 600) return;
+    setManageAd(null);
     setWithdrawStep("reason");
     setWithdrawReason(null);
     setStockQtyInput("");
@@ -1013,6 +1020,172 @@ const [currentUserId, setCurrentUserId] = useState<string | null>(null); // Para
     setWithdrawStep("reason");
     setWithdrawReason(null);
     setStockQtyInput("");
+  };
+
+  const openManageOwnAd = (ad: MarketAd) => {
+    if (!isOwnAd(ad)) return;
+    if (Date.now() - withdrawClosedAt.current < 600) return;
+    setManageAd(ad);
+  };
+
+  const seedListingLocalStorage = (ad: MarketAd) => {
+    const id = String(ad.item_id);
+    try {
+      if (ad.type === "wts") {
+        localStorage.setItem(`binder:price:${id}`, ad.price != null && ad.price > 0 ? String(ad.price) : "");
+        localStorage.setItem(`binder:wtsCurrency:${id}`, ad.currency || "EUR");
+        localStorage.setItem(`binder:priceKoins:${id}`, Number(ad.price_koins) > 0 ? String(ad.price_koins) : "");
+        localStorage.setItem(`binder:shipping:${id}`, ad.shippingTo || "Worldwide");
+        localStorage.setItem(`binder:negotiable:${id}`, ad.negotiable ? "true" : "false");
+        localStorage.setItem(`binder:comment:${id}`, ad.comment || "");
+        localStorage.setItem(`binder:market:${id}`, ad.country || "");
+        if (ad.itemType === "merch") {
+          localStorage.setItem(`binder:wtsOrigin:${id}`, ad.country || "");
+        }
+      } else {
+        localStorage.setItem(`binder:wttMessage:${id}`, ad.comment || "");
+        localStorage.setItem(`binder:market:${id}`, ad.country || "");
+        setEditWttMessage(ad.comment || "");
+      }
+    } catch {
+      /* ignore quota / private mode */
+    }
+  };
+
+  const openEditOwnAd = (ad: MarketAd) => {
+    if (!isOwnAd(ad)) return;
+    seedListingLocalStorage(ad);
+    setManageAd(null);
+    setEditAd(ad);
+  };
+
+  const closeEditOwnAd = () => setEditAd(null);
+
+  const applyEditedAdToState = (ad: MarketAd, patch: Partial<MarketAd>) => {
+    setAds((prev) =>
+      prev.map((row) =>
+        row.statusRowId === ad.statusRowId && row.itemType === ad.itemType
+          ? { ...row, ...patch }
+          : row,
+      ),
+    );
+  };
+
+  const saveEditedWtsListing = async () => {
+    if (!editAd || !currentUserId || editAd.type !== "wts") return;
+    const id = String(editAd.item_id);
+    const rawPrice = localStorage.getItem(`binder:price:${id}`) || "";
+    const cleanPrice = rawPrice ? parseFloat(String(rawPrice).replace(",", ".")) : null;
+    const currencyValue = localStorage.getItem(`binder:wtsCurrency:${id}`) || editAd.currency || "EUR";
+    const koinsValue = Math.max(0, parseInt(localStorage.getItem(`binder:priceKoins:${id}`) || "0", 10) || 0);
+    const shippingValue = localStorage.getItem(`binder:shipping:${id}`) || editAd.shippingTo || "Worldwide";
+    const negotiableValue = localStorage.getItem(`binder:negotiable:${id}`) === "true";
+    const commentValue = localStorage.getItem(`binder:comment:${id}`) || "";
+    const countryValue =
+      localStorage.getItem(editAd.itemType === "merch" ? `binder:wtsOrigin:${id}` : `binder:market:${id}`) ||
+      editAd.country ||
+      "";
+
+    try {
+      if (editAd.itemType === "merch") {
+        const payload: Record<string, unknown> = {
+          user_id: currentUserId,
+          merch_id: editAd.item_id,
+          status: "wts",
+          qty: Math.max(1, editAd.qty || 1),
+          price: cleanPrice != null && Number.isFinite(cleanPrice) ? cleanPrice : 0,
+          currency: currencyValue,
+          comment: withWtsListingMarks(commentValue, koinsValue, {
+            origin: countryValue,
+            shipping: shippingValue,
+            negotiable: negotiableValue,
+          }),
+          origin_country: countryValue || null,
+          shipping_to: shippingValue,
+          wts_negotiable: negotiableValue,
+          price_koins: koinsValue > 0 ? koinsValue : null,
+        };
+        let { error } = await supabase
+          .from("user_merch_statuses")
+          .upsert(payload as any, { onConflict: "user_id,merch_id,status" });
+        if (error && String(error.message || "").toLowerCase().includes("price_koins")) {
+          const retryPayload = { ...payload };
+          delete retryPayload.price_koins;
+          ({ error } = await supabase
+            .from("user_merch_statuses")
+            .upsert(retryPayload as any, { onConflict: "user_id,merch_id,status" }));
+        }
+        if (error) throw error;
+      } else {
+        const payload: Record<string, unknown> = {
+          user_id: currentUserId,
+          item_id: Number(editAd.item_id),
+          status: "wts",
+          qty: Math.max(1, editAd.qty || 1),
+          price: cleanPrice != null && Number.isFinite(cleanPrice) ? cleanPrice : null,
+          currency: currencyValue,
+          origin_country: countryValue,
+          shipping_to: shippingValue,
+          wts_negotiable: negotiableValue,
+          market_comment: withWtsKoinsMark(commentValue, koinsValue),
+          price_koins: koinsValue > 0 ? koinsValue : null,
+        };
+        let { error } = await supabase
+          .from("user_item_statuses")
+          .upsert(payload as any, { onConflict: "user_id,item_id,status" });
+        if (error && String(error.message || "").toLowerCase().includes("price_koins")) {
+          const retryPayload = { ...payload };
+          delete retryPayload.price_koins;
+          ({ error } = await supabase
+            .from("user_item_statuses")
+            .upsert(retryPayload as any, { onConflict: "user_id,item_id,status" }));
+        }
+        if (error) throw error;
+      }
+
+      applyEditedAdToState(editAd, {
+        price: cleanPrice != null && Number.isFinite(cleanPrice) && cleanPrice > 0 ? cleanPrice : 0,
+        currency: currencyValue,
+        price_koins: koinsValue > 0 ? koinsValue : null,
+        shippingTo: shippingValue,
+        negotiable: negotiableValue,
+        comment: stripWtsKoinsMark(commentValue),
+        country: countryValue || editAd.country,
+      });
+      setEditAd(null);
+      setShowToast(t("market.manage.edit_saved"));
+    } catch (e: any) {
+      showAlert(t("common.error"), e?.message || t("market.manage.edit_failed"));
+    }
+  };
+
+  const saveEditedWttListing = async () => {
+    if (!editAd || !currentUserId || editAd.type !== "wtt") return;
+    const id = String(editAd.item_id);
+    const commentValue = localStorage.getItem(`binder:wttMessage:${id}`) || editWttMessage || "";
+    const countryValue = localStorage.getItem(`binder:market:${id}`) || editAd.country || "";
+    try {
+      if (editAd.itemType === "merch") {
+        const { error } = await supabase
+          .from("user_merch_statuses")
+          .update({ comment: commentValue, origin_country: countryValue || null })
+          .eq("id", editAd.statusRowId)
+          .eq("user_id", currentUserId);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("user_item_statuses")
+          .update({ market_comment: commentValue, origin_country: countryValue || null })
+          .eq("id", editAd.statusRowId)
+          .eq("user_id", currentUserId);
+        if (error) throw error;
+      }
+      applyEditedAdToState(editAd, { comment: commentValue, country: countryValue || editAd.country });
+      setEditAd(null);
+      setShowToast(t("market.manage.edit_saved"));
+    } catch (e: any) {
+      showAlert(t("common.error"), e?.message || t("market.manage.edit_failed"));
+    }
   };
 
   const finishWithdraw = async (deductQty: number) => {
@@ -1713,7 +1886,7 @@ const openPublicProfile = async (userId: string) => {
                   ad.itemType === "pc" ? formatMemberLabel(ad.member) : ad.pcName;
 
                 return (
-                  <div key={ad.id} data-market-ad-id={ad.id} className="ad-card" onClick={isOwnAd(ad) ? () => openWithdraw(ad) : undefined} style={{ background: "var(--bg-card)", borderRadius: "16px", border: "1px solid var(--color-border)", overflow: "hidden", display: "flex", flexDirection: "column", cursor: isOwnAd(ad) ? "pointer" : "default" }}>
+                  <div key={ad.id} data-market-ad-id={ad.id} className="ad-card" onClick={isOwnAd(ad) ? () => openManageOwnAd(ad) : undefined} style={{ background: "var(--bg-card)", borderRadius: "16px", border: "1px solid var(--color-border)", overflow: "hidden", display: "flex", flexDirection: "column", cursor: isOwnAd(ad) ? "pointer" : "default" }}>
                     
                     {/* FOTO AREA */}
                     <div style={{ width: "100%", backgroundColor: "var(--bg-soft)", padding: "16px", boxSizing: "border-box" }}>
@@ -1816,11 +1989,16 @@ const openPublicProfile = async (userId: string) => {
                           <Trash2 size={16} /> {t("market.withdraw.btn")}
                         </button>
                       ) : null}
-                      <div style={{ display: "grid", gridTemplateColumns: !isOwnAd(ad) && ad.type === "wts" ? "1fr 1fr" : "1fr", gap: "6px", marginTop: "auto" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: isOwnAd(ad) || ad.type === "wts" ? "1fr 1fr" : "1fr", gap: "6px", marginTop: "auto" }}>
                         {isOwnAd(ad) ? (
-                          <button type="button" onClick={(e) => { e.stopPropagation(); openWithdraw(ad); }} style={{ ...ghostMarketBtn, color: "var(--text-main)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                            <Trash2 size={16} /> {t("market.withdraw.btn")}
-                          </button>
+                          <>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); openEditOwnAd(ad); }} style={{ ...ghostMarketBtn, color: ACC.cyan, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                              <Pencil size={16} /> {t("market.manage.edit")}
+                            </button>
+                            <button type="button" onClick={(e) => { e.stopPropagation(); openWithdraw(ad); }} style={{ ...ghostMarketBtn, color: "var(--text-main)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                              <Trash2 size={16} /> {t("market.withdraw.btn")}
+                            </button>
+                          </>
                         ) : ad.type === "wts" ? (
                           <>
                             <button data-tour="market-buy" onClick={() => handleBuy(ad.id)} style={{ ...ghostMarketBtn, color: ACC.green }}>{t("market.btn_buy")}</button>
@@ -2056,15 +2234,24 @@ const openPublicProfile = async (userId: string) => {
                         <Trash2 size={16} /> {t("market.withdraw.btn")}
                       </button>
                     ) : null}
-                    <div style={{ display: "grid", gridTemplateColumns: !isOwnAd(ad) && ad.type === "wts" ? "1fr 1fr" : "1fr", gap: "10px", marginTop: "4px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: isOwnAd(ad) || ad.type === "wts" ? "1fr 1fr" : "1fr", gap: "10px", marginTop: "4px" }}>
                       {isOwnAd(ad) ? (
-                        <button
-                          type="button"
-                          onClick={() => openWithdraw(ad)}
-                          style={{ ...ghostMarketBtn, color: "var(--text-main)", border: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px", borderRadius: "12px" }}
-                        >
-                          <Trash2 size={16} /> {t("market.withdraw.btn")}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditOwnAd(ad)}
+                            style={{ ...ghostMarketBtn, color: ACC.cyan, border: `1px solid ${ACC.cyan}`, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px", borderRadius: "12px" }}
+                          >
+                            <Pencil size={16} /> {t("market.manage.edit")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openWithdraw(ad)}
+                            style={{ ...ghostMarketBtn, color: "var(--text-main)", border: "1px solid var(--color-border)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px", borderRadius: "12px" }}
+                          >
+                            <Trash2 size={16} /> {t("market.withdraw.btn")}
+                          </button>
+                        </>
                       ) : ad.type === "wts" ? (
                         <>
                           <button
@@ -2425,6 +2612,109 @@ const openPublicProfile = async (userId: string) => {
           </div>
         </div>
       )}
+
+      {manageAd && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setManageAd(null)}
+          style={{ position: "fixed", inset: 0, background: "var(--overlay-strong)", zIndex: 10055, display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)", padding: 16 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: "var(--bg-card)", borderRadius: 24, width: "100%", maxWidth: 420, padding: 22, border: "2px solid var(--color-primary)", boxShadow: "0 20px 50px var(--shadow-card)", display: "flex", flexDirection: "column", gap: 12 }}
+          >
+            <p style={{ margin: 0, color: "var(--text-main)", fontWeight: 700, lineHeight: 1.45 }}>{manageAd.pcName}</p>
+            <h3 style={{ margin: 0, color: "var(--color-primary)", fontWeight: 900 }}>{t("market.manage.title")}</h3>
+            <p style={{ margin: 0, color: "var(--text-muted)", fontWeight: 700, fontSize: 13, lineHeight: 1.45 }}>{t("market.manage.lead")}</p>
+            <button
+              type="button"
+              data-kbd="confirm"
+              onClick={() => openEditOwnAd(manageAd)}
+              style={{ textAlign: "left", background: "var(--bg-soft)", border: "1px solid var(--color-border)", borderRadius: 14, padding: "12px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, fontWeight: 900, color: ACC.cyan }}
+            >
+              <Pencil size={16} /> {t("market.manage.edit")}
+            </button>
+            <button
+              type="button"
+              onClick={() => openWithdraw(manageAd)}
+              style={{ textAlign: "left", background: "var(--bg-soft)", border: "1px solid var(--color-border)", borderRadius: 14, padding: "12px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, fontWeight: 900, color: "var(--text-main)" }}
+            >
+              <Trash2 size={16} /> {t("market.withdraw.btn")}
+            </button>
+            <button type="button" data-kbd="cancel" onClick={() => setManageAd(null)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontWeight: 800, cursor: "pointer", padding: 8 }}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {editAd?.type === "wts" ? (
+        <WtsListingModal
+          open
+          itemId={editAd.item_id}
+          onClose={closeEditOwnAd}
+          onSaved={() => void saveEditedWtsListing()}
+        />
+      ) : null}
+
+      {editAd?.type === "wtt" && editAd.itemType !== "merch" && typeof editAd.item_id === "number" ? (
+        <WttListingModal
+          open
+          itemId={editAd.item_id}
+          initialPublicMessage={editWttMessage}
+          onSavePublicMessage={(_itemId, value) => {
+            setEditWttMessage(value);
+            try {
+              localStorage.setItem(`binder:wttMessage:${editAd.item_id}`, value);
+            } catch {
+              /* ignore */
+            }
+          }}
+          onClose={closeEditOwnAd}
+          onSaved={() => void saveEditedWttListing()}
+        />
+      ) : null}
+
+      {editAd?.type === "wtt" && editAd.itemType === "merch" ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={closeEditOwnAd}
+          style={{ position: "fixed", inset: 0, background: "var(--overlay-strong)", zIndex: 10070, display: "flex", alignItems: "center", justifyContent: "center", backdropFilter: "blur(6px)", padding: 16 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: "var(--bg-card)", borderRadius: 24, width: "100%", maxWidth: 420, padding: 22, border: "2px solid var(--color-primary)", boxShadow: "0 20px 50px var(--shadow-card)", display: "flex", flexDirection: "column", gap: 12 }}
+          >
+            <h3 style={{ margin: 0, color: "var(--color-primary)", fontWeight: 900 }}>{t("market.manage.edit")}</h3>
+            <textarea
+              value={editWttMessage}
+              onChange={(e) => setEditWttMessage(e.target.value)}
+              rows={4}
+              style={{ width: "100%", boxSizing: "border-box", borderRadius: 12, border: "1px solid var(--color-border)", padding: 12, background: "var(--bg-main)", color: "var(--text-main)", fontWeight: 700 }}
+            />
+            <button
+              type="button"
+              data-kbd="confirm"
+              onClick={() => {
+                try {
+                  localStorage.setItem(`binder:wttMessage:${editAd.item_id}`, editWttMessage);
+                } catch {
+                  /* ignore */
+                }
+                void saveEditedWttListing();
+              }}
+              style={{ background: "var(--color-primary)", color: "#111", border: "none", borderRadius: 14, padding: "12px 14px", fontWeight: 900, cursor: "pointer" }}
+            >
+              {t("common.save")}
+            </button>
+            <button type="button" data-kbd="cancel" onClick={closeEditOwnAd} style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontWeight: 800, cursor: "pointer", padding: 8 }}>
+              {t("common.cancel")}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {withdrawAd && (
         <div

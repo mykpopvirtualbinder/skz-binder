@@ -1691,6 +1691,13 @@
     "btn_contact": "Contactar",
     "btn_offer": "Ofertar",
     "btn_buy": "Comprar",
+    "manage": {
+      "title": "Tu anuncio",
+      "lead": "Puedes editar los detalles o quitarlo del market.",
+      "edit": "Editar anuncio",
+      "edit_saved": "Anuncio actualizado.",
+      "edit_failed": "No se ha podido guardar. Prueba otra vez."
+    },
     "withdraw": {
       "badge": "Tu anuncio",
       "btn": "Quitar anuncio",

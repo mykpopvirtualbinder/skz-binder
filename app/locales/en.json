@@ -1691,6 +1691,13 @@
     "btn_contact": "Contact",
     "btn_offer": "Make an Offer",
     "btn_buy": "Buy",
+    "manage": {
+      "title": "Your listing",
+      "lead": "You can edit the details or remove it from the market.",
+      "edit": "Edit listing",
+      "edit_saved": "Listing updated.",
+      "edit_failed": "Could not save. Try again."
+    },
     "withdraw": {
       "badge": "Your listing",
       "btn": "Remove listing",

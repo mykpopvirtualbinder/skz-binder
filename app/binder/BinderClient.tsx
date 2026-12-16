@@ -3500,6 +3500,8 @@ const [wtsListingModalOpen, setWtsListingModalOpen] = useState(false);
 useState<number | null>(null);
 const [wttListingModalOpen,
 setWttListingModalOpen] = useState(false);
+/** If user activates WTS + WTT together, open WTT after the WTS price modal. */
+const pendingWttAfterWtsRef = useRef<number | null>(null);
 const [resumeWttListingAfterLegacyPicker, setResumeWttListingAfterLegacyPicker] =
 useState(false);
 // ✅ Precio (localStorage por itemId)
@@ -3674,6 +3676,12 @@ const handleWtsListingSaved = useCallback(async () => {
   setWtsListingModalOpen(false); // ✅ Cierre forzado tras éxito
   setStatus("¡Anuncio publicado en el Market!");
   await avisarFavoritos(userId, 'market_id', wtsListingItemId);
+  const queuedWtt = pendingWttAfterWtsRef.current;
+  if (queuedWtt != null) {
+    pendingWttAfterWtsRef.current = null;
+    setWttListingItemId(queuedWtt);
+    setWttListingModalOpen(true);
+  }
 
 }, [userId, wtsListingItemId, supabase, readLS, priceKey, wtsCurrencyKey, marketKey, pushModalUndoSnapshot, emptyCounts]);
 
@@ -10768,7 +10776,10 @@ const saveStockDraft = useCallback(async () => {
 const prev = invByItem[activeItemId] ?? emptyCounts();
 const prevWts = Number(prev?.wts ?? 0);
 const nextWts = Number(next?.wts ?? 0);
+const prevWtt = Number(prev?.wtt ?? 0);
+const nextWtt = Number(next?.wtt ?? 0);
 const becameWts = prevWts === 0 && nextWts > 0;
+const becameWtt = prevWtt === 0 && nextWtt > 0;
     // ✅ WISH es exclusivo: fuerza el resto a 0 al guardar
     if (next.wish > 0) {
       next.have = 0;
@@ -10849,7 +10860,10 @@ const becameWts = prevWts === 0 && nextWts > 0;
 if (becameWts) {
   setWtsListingItemId(activeItemId);
   setWtsListingModalOpen(true);
-} else if (next.wtt > 0) { // 👈 Si ha marcado WTT, abrimos directamente el modal de detalles
+  // WTS primero; si también activó WTT, el modal WTT se abre al cerrar/guardar el de precio
+  pendingWttAfterWtsRef.current = becameWtt ? activeItemId : null;
+} else if (becameWtt) {
+  pendingWttAfterWtsRef.current = null;
   setWttListingItemId(activeItemId);
   setWttListingModalOpen(true);
 }
@@ -15887,7 +15901,15 @@ onRotateLeft={() => {
 <WtsListingModal
 open={wtsListingModalOpen}
 itemId={wtsListingItemId}
-onClose={() => setWtsListingModalOpen(false)}
+onClose={() => {
+  setWtsListingModalOpen(false);
+  const queuedWtt = pendingWttAfterWtsRef.current;
+  if (queuedWtt != null) {
+    pendingWttAfterWtsRef.current = null;
+    setWttListingItemId(queuedWtt);
+    setWttListingModalOpen(true);
+  }
+}}
 onSaved={handleWtsListingSaved}
 />
 {/* 🔄 Modal WTT (El Rosa) - Configurado para volver al
