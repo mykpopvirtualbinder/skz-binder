@@ -1,14 +1,15 @@
 ---
-description: Tras terminar un cambio de producto, hacer commit y desplegar a producción.
+description: Ver los cambios en local y subir a producción solo cuando la usuaria lo pida.
 alwaysApply: true
 ---
 
-# Commit y producción siempre
+# Local primero, producción cuando lo pida
 
-Cuando el trabajo pedido esté hecho (UI, API, binder, market, etc.), no lo dejes solo en local.
+Los cambios se ven en local con el servidor de desarrollo. Un push a `main` dispara un deploy de pago en Vercel, así que no subas cada cambio.
 
-1. Crea un commit con los archivos de producto relevantes.
-2. Empuja a `origin` (push normal, nunca force-push a `main`).
-3. Confirma el deploy de Vercel a https://www.mykpopbinder.com.
+1. Deja el trabajo en local hasta que la usuaria pida subirlo a producción.
+2. Entonces crea un commit con los archivos de producto relevantes.
+3. Empuja a `origin` (push normal, nunca force-push a `main`).
+4. Confirma el deploy de Vercel a https://www.mykpopbinder.com.
 
 No incluyas en el commit: `public/mock-pcs` masivo, carpetas `silvia*`, `templates`, ni borrados de PDFs legales, salvo que la usuaria lo pida explícitamente.

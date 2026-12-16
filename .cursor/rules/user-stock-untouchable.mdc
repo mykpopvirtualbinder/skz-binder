@@ -1,0 +1,40 @@
+---
+description: Stock y anuncios de usuarios son intocables en cambios de catálogo
+alwaysApply: true
+---
+
+# Stock y anuncios de usuarios: intocables
+
+Al arreglar catálogo, importar imágenes, unificar rutas, borrar gemelas, remapear URLs o limpiar ghosts, **no se puede perjudicar** lo que cada persona tiene o tiene publicado.
+
+## Qué es intocable
+
+- `user_item_statuses` (Tengo, WTS, WTT, on the way, wishlist) y campos de anuncio (precio, país, `wtt_ids`, etc.)
+- `user_merch_statuses` y anuncios de merch
+- Binders / `page_slots` / estanterías
+- Fanart, posts, likes y cualquier contenido publicado por la usuaria
+- Favoritos, biases y datos de perfil de colección
+
+## Qué sí se puede hacer al catálogo
+
+- Actualizar `image_url` / metadatos de una fila `items` **sin cambiar su `id`**
+- Añadir ítems nuevos
+- Remapear URLs con rewrite o update in-place del mismo `id`
+
+## Qué no hacer nunca sin backup explícito y OK de la dueña del producto
+
+- `DELETE` de filas en `items` o `merch_items` que puedan tener stock o anuncios
+- Scripts de “merge de twins” / cleanup ghost que borren IDs y migren estados “después”
+- Asumir que migrar `item_id` en statuses es seguro si luego hay CASCADE al borrar el ítem viejo
+- Tocar stock “porque el catálogo estaba duplicado”
+
+## Si hace falta unificar dos IDs
+
+1. Parar y pedir confirmación.
+2. Tener backup o export de `user_item_statuses` / `page_slots` / anuncios.
+3. Migrar **antes** todo el stock y anuncios al ID que se queda (sumar qty, no `Math.max` a ciegas).
+4. Verificar conteos por usuario.
+5. Solo entonces borrar el ID sobrante.
+6. Si no se puede garantizar 1–5, **no borrar**: ocultar en UI con dedupe y dejar las dos filas.
+
+El catálogo se puede arreglar; el inventario y los anuncios de las personas no son material de limpieza.

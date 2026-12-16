@@ -236,6 +236,7 @@
     "removal_locked_title": "You can't add this",
     "removal_locked": "It leaves the catalog on {date}. If you didn't already have it, you can't add it to your stock.",
     "removal_locked_info": "Why you can't add it",
+    "stale_item_refresh": "That card is no longer in the catalog (it was merged or moved). We refreshed the list — try again.",
     "modal": {
       "notas": "Notes",
       "placeholder_notas": "Write your notes here...",
@@ -403,7 +404,9 @@
       "ot8": "Ot8",
       "unit": "Unit",
       "single": "Single",
-      "placed_in_binders": "In binders"
+      "placed_in_binders": "In binders",
+      "multi_qty": "More than 1 unit in stock",
+      "loading_catalog": "Loading the rest of the catalog…"
     },
     "filters.all": "All",
     "filters.status": "Status",

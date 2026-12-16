@@ -98,6 +98,7 @@ const filterLabelStyle: React.CSSProperties = {
 import {
   CSSProperties,
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -2787,6 +2788,9 @@ function LibraryContent() {
         const [fUnit, setFUnit] = useState<UnitFilter>("all");
         const [fPobKind, setFPobKind] = useState<"all" | "regular" | "pob">("all");
         const [fInBinder, setFInBinder] = useState(false);
+        const [fMultiQty, setFMultiQty] = useState(false);
+        const catalogRawRef = useRef<any[]>([]);
+        const catalogLoadedRef = useRef(false);
         const [selectMode, setSelectMode] = useState(false);
         const [selectedIds, setSelectedIds] = useState<number[]>([]);
         const [removalByItem, setRemovalByItem] = useState<Record<number, string>>({});
@@ -3038,15 +3042,89 @@ const applyInvMeta = (rows: UserItemStatusRow[]) => {
 };
 
 const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
-  if (!opts?.silent) {
+  const silent = Boolean(opts?.silent);
+  if (!silent) {
     setLoading(true);
     setStatus("Leyendo sesión...");
   }
-  setLoadingMore(false);
   setError(null);
 
   const PAGE = 1000;
   const itemSelect = "id, name, image_url, back_image_url, group_id, album_id, type, version, version_name, member";
+
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData?.user;
+  const targetUid = uParam ?? user?.id ?? null;
+
+  if (user) {
+    setEmail(user.email ?? null);
+    setUserId(user.id);
+  } else {
+    setEmail(null);
+    setUserId(null);
+    setMyBiasIds([]);
+  }
+
+  const fetchOwnedRows = async () => {
+    if (!targetUid) return [] as any[];
+    const statusRows: UserItemStatusRow[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let invRes: { error: { message?: string } | null; data: unknown[] | null } = await supabase
+        .from("user_item_statuses")
+        .select("id, user_id, item_id, status, qty, updated_at, price, price_koins")
+        .eq("user_id", targetUid)
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (invRes.error && String(invRes.error.message || "").toLowerCase().includes("price_koins")) {
+        invRes = await supabase
+          .from("user_item_statuses")
+          .select("id, user_id, item_id, status, qty, updated_at, price")
+          .eq("user_id", targetUid)
+          .order("id", { ascending: true })
+          .range(from, from + PAGE - 1);
+      }
+      if (invRes.error || !invRes.data?.length) break;
+      statusRows.push(...(invRes.data as UserItemStatusRow[]));
+      if (invRes.data.length < PAGE) break;
+    }
+    if (statusRows.length) applyInvMeta(statusRows);
+    else applyInvMeta([]);
+
+    const ownedIds = [
+      ...new Set(
+        statusRows
+          .map((row) => Number(row.item_id))
+          .filter((id) => Number.isFinite(id) && id > 0),
+      ),
+    ];
+    const ownedItemRows: any[] = [];
+    for (let i = 0; i < ownedIds.length; i += 200) {
+      const chunk = ownedIds.slice(i, i + 200);
+      const { data, error } = await supabase.from("items").select(itemSelect).in("id", chunk);
+      if (error || !data?.length) continue;
+      ownedItemRows.push(...data);
+    }
+    return ownedItemRows;
+  };
+
+  // Silent refresh after WTS/WTT: only inventory — never wipe the catalog (that was the 1+ min blank).
+  if (silent && catalogLoadedRef.current) {
+    const ownedItemRows = await fetchOwnedRows();
+    if (targetUid) void loadPlacedAcrossBinder(targetUid);
+    const seen = new Set(catalogRawRef.current.map((r) => Number(r.id)));
+    for (const row of ownedItemRows) {
+      const id = Number(row?.id);
+      if (!Number.isFinite(id) || seen.has(id)) continue;
+      seen.add(id);
+      catalogRawRef.current.push(row);
+    }
+    const itemsData = mapCatalogItemRows(catalogRawRef.current, catalog);
+    setItems(itemsData);
+    return;
+  }
+
+  setLoadingMore(true);
+
   const personalRowsTask = (async () => {
     const rows: any[] = [];
     for (let from = 0; ; from += PAGE) {
@@ -3062,7 +3140,6 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     }
     return rows;
   })();
-  const firstPromise = supabase.from("items").select(itemSelect).order("id", { ascending: true }).range(0, PAGE - 1);
 
   const treePromise = (async () => {
     try {
@@ -3113,24 +3190,12 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   })();
   const albumsPromise = supabase.from("albums").select("id, name, release_date, group_id");
 
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData?.user;
-  const targetUid = uParam ?? user?.id ?? null;
-
-  if (user) {
-    setEmail(user.email ?? null);
-    setUserId(user.id);
-    if (!opts?.silent) setStatus("Cargando tus favoritos...");
-    const { data: biasData } = await supabase
-      .from("user_biases")
-      .select("member_id")
-      .eq("user_id", user.id);
+  if (user && !silent) {
+    setStatus("Cargando tu stock...");
+    const { data: biasData } = await supabase.from("user_biases").select("member_id").eq("user_id", user.id);
     if (biasData) setMyBiasIds(biasData.map((b) => Number(b.member_id)));
-  } else {
-    setEmail(null);
-    setUserId(null);
-    setMyBiasIds([]);
-    if (!uParam && !opts?.silent) setStatus("Modo catálogo: inicia sesión para gestionar tu stock");
+  } else if (!user && !uParam && !silent) {
+    setStatus("Modo catálogo: inicia sesión para gestionar tu stock");
   }
 
   if (user && !uParam && targetUid) {
@@ -3160,23 +3225,8 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     setPersonalItems([]);
   }
 
-  const invPromise = (async () => {
-    if (!targetUid) return;
-    let invRes: { error: { message?: string } | null; data: unknown[] | null } = await supabase
-      .from("user_item_statuses")
-      .select("id, user_id, item_id, status, qty, updated_at, price, price_koins")
-      .eq("user_id", targetUid);
-    if (invRes.error && String(invRes.error.message || "").toLowerCase().includes("price_koins")) {
-      invRes = await supabase
-        .from("user_item_statuses")
-        .select("id, user_id, item_id, status, qty, updated_at, price")
-        .eq("user_id", targetUid);
-    }
-    if (!invRes.error && invRes.data) applyInvMeta(invRes.data as UserItemStatusRow[]);
-    await loadPlacedAcrossBinder(targetUid);
-  })();
+  if (targetUid) void loadPlacedAcrossBinder(targetUid);
 
-  if (!opts?.silent) setStatus("Cargando items...");
   const noticeTask = (async () => {
     const empty = { removal: {} as Record<number, string>, locked: {} as Record<number, string>, vacant: new Set<number>() };
     if (!user || uParam) return empty;
@@ -3200,32 +3250,58 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
       return empty;
     }
   })();
-  const all: any[] = [];
-  const [first, notice] = await Promise.all([firstPromise, noticeTask]);
+
+  // Stock first so "Tengo" / WTS / WTT are complete in seconds, not after the 10k crawl.
+  const [ownedItemRows, notice, first] = await Promise.all([
+    fetchOwnedRows(),
+    noticeTask,
+    supabase.from("items").select(itemSelect).order("id", { ascending: true }).range(0, PAGE - 1),
+  ]);
   setRemovalByItem(notice.removal);
   setLockedByItem(notice.locked);
   const dropVacant = (rows: ItemRow[]) => (notice.vacant.size ? rows.filter((it) => !notice.vacant.has(it.id)) : rows);
   if (first.error) {
     setError(first.error.message);
     setLoading(false);
+    setLoadingMore(false);
     return;
   }
-  all.push(...(first.data ?? []));
-  let itemsData = dropVacant(mapCatalogItemRows(all, catalog));
-  setItems(itemsData);
-  setCardFace((prev) => {
-    const next = { ...prev };
-    itemsData.forEach((it) => {
-      if (!next[it.id]) next[it.id] = "front";
+
+  const seenIds = new Set<number>();
+  const all: any[] = [];
+  const pushRows = (rows: any[] | null | undefined) => {
+    for (const row of rows || []) {
+      const id = Number(row?.id);
+      if (!Number.isFinite(id) || seenIds.has(id)) continue;
+      seenIds.add(id);
+      all.push(row);
+    }
+  };
+  pushRows(ownedItemRows);
+  pushRows(first.data);
+  const paintItems = () => {
+    catalogRawRef.current = all.slice();
+    const itemsData = dropVacant(mapCatalogItemRows(all, catalog));
+    setItems(itemsData);
+    setCardFace((prev) => {
+      const next = { ...prev };
+      itemsData.forEach((it) => {
+        if (!next[it.id]) next[it.id] = "front";
+      });
+      return next;
     });
-    return next;
-  });
+  };
+  paintItems();
   const firstLen = (first.data ?? []).length;
   setLoadingMore(firstLen === PAGE);
   setLoading(false);
+  if (!silent) setStatus(user ? "Stock listo — cargando catálogo…" : "Cargando catálogo…");
 
   const restPromise = (async () => {
-    if (firstLen < PAGE) return;
+    if (firstLen < PAGE) {
+      catalogLoadedRef.current = true;
+      return;
+    }
     let from = PAGE;
     while (true) {
       const { data, error } = await supabase
@@ -3235,19 +3311,14 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
         .range(from, from + PAGE - 1);
       if (error) break;
       const batch = data ?? [];
-      all.push(...batch);
-      itemsData = dropVacant(mapCatalogItemRows(all, catalog));
-      setItems(itemsData);
-      setCardFace((prev) => {
-        const next = { ...prev };
-        itemsData.forEach((it) => {
-          if (!next[it.id]) next[it.id] = "front";
-        });
-        return next;
-      });
+      pushRows(batch);
       if (batch.length < PAGE) break;
       from += PAGE;
     }
+    catalogLoadedRef.current = true;
+    startTransition(() => {
+      paintItems();
+    });
   })();
 
   const [gRes, aRes] = await Promise.all([groupsPromise, albumsPromise]);
@@ -3270,14 +3341,13 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     setAlbumById(map);
   }
 
-  setPageFace("front");
-  void Promise.all([treePromise, invPromise, restPromise, membersPromise]).then(async () => {
+  void Promise.all([treePromise, restPromise, membersPromise]).then(async () => {
     if (!(user && !uParam)) {
       setRemovalByItem({});
       setLockedByItem({});
       setPersonalItems([]);
     }
-    if (!opts?.silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
+    if (!silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
     setLoadingMore(false);
   });
 }, [loadPlacedAcrossBinder, rebuildInvMap, uParam, catalog]);
@@ -3386,7 +3456,15 @@ function itemBelongsToFolderAlbum(it: ItemRow, folder: FolderTreeAlbum): boolean
     return true;
   }
   if (folder.source === "other") return true;
-  return url.includes("/albums/") || url.includes("/album/");
+  return (
+    url.includes("/albums/") ||
+    url.includes("/album/") ||
+    url.includes("/photocards/korean-album/") ||
+    url.includes("/photocards/japanese-albums/") ||
+    url.includes("/photocards/taiwanese-albums/") ||
+    url.includes("/photocards/korean-albums/") ||
+    url.includes("/photocards/japanese-album/")
+  );
 }
 
 function itemMatchesCollectionKind(it: ItemRow, kind: LibraryCollectionKind): boolean {
@@ -3847,6 +3925,11 @@ const filtered = useMemo(() => {
     }
 
     if (fInBinder && placedReady && !(placedByItem[it.id] > 0)) return false;
+    if (fMultiQty) {
+      const owned =
+        (counts.have || 0) + (counts.wtt || 0) + (counts.wts || 0) + (counts.on_its_way || 0);
+      if (owned <= 1) return false;
+    }
 
     return matchesQuery(it, q, itemSearchExtra(it));
   });
@@ -3876,7 +3959,7 @@ const filtered = useMemo(() => {
     return (priceScoreByItem[b.id] ?? 0) - (priceScoreByItem[a.id] ?? 0);
   });
   return copy;
-}, [items, personalItems, invByItem, q, fStatus, fGroup, fCollectionKind, fAlbum, fAlbumMatchingIds, fVersion, fMember, fUnit, fPobKind, fInBinder, placedByItem, placedReady, folderTree, albumById, groupNameById, catalogSort, stockDateByItem, priceScoreByItem]);
+}, [items, personalItems, invByItem, q, fStatus, fGroup, fCollectionKind, fAlbum, fAlbumMatchingIds, fVersion, fMember, fUnit, fPobKind, fInBinder, fMultiQty, placedByItem, placedReady, folderTree, albumById, groupNameById, catalogSort, stockDateByItem, priceScoreByItem]);
 
   const selectedFolderHasNoItems = useMemo(() => {
     if (fAlbum === "all" && fCollectionKind === "all" && fVersion === "all" && fPobKind === "all") return false;
@@ -3933,7 +4016,7 @@ const filtered = useMemo(() => {
  // Resetea a la página 1 cada vez que cambias un filtro o buscas algo
   useEffect(() => {
     setCurrentPage(1);
-  }, [fStatus, fGroup, fAlbum, fVersion, fMember, fUnit, fPobKind, fInBinder, q]);
+  }, [fStatus, fGroup, fAlbum, fVersion, fMember, fUnit, fPobKind, fInBinder, fMultiQty, q]);
 useEffect(() => {
   if (typeof window === "undefined") return;
   const syncViewport = () => {
@@ -4182,6 +4265,22 @@ const commitStockForItem = useCallback(
         .upsert(upRows, { onConflict: "user_id,item_id,status" }); 
       
       if (upErr) {
+        const msg = String(upErr.message || "");
+        const staleItem =
+          upErr.code === "23503" ||
+          /user_item_statuses_item_id_fkey/i.test(msg) ||
+          (/foreign key/i.test(msg) && /item_id/i.test(msg));
+        if (staleItem) {
+          setItems((prev) => prev.filter((row) => row.id !== itemId));
+          setInvByItem((prev) => {
+            const nextMap = { ...prev };
+            delete nextMap[itemId];
+            return nextMap;
+          });
+          setError(t("library.stale_item_refresh"));
+          void loadAll({ silent: true });
+          return;
+        }
         setError(upErr.message); 
         return;
       }
@@ -4240,7 +4339,7 @@ const commitStockForItem = useCallback(
       writeWttOffer(itemId, 0, []); 
     }
   },
-  [userId, invByItem, readWttOffer, wttOfferByItem, writeWttOffer, setWtsListingItemId, setWtsListingModalOpen, lockedByItem, placedByItem, profile?.language, showAlert, t]
+  [userId, invByItem, readWttOffer, wttOfferByItem, writeWttOffer, setWtsListingItemId, setWtsListingModalOpen, lockedByItem, placedByItem, profile?.language, showAlert, t, loadAll]
 );
 
   const quickHave = useCallback((itemId: number) => {
@@ -4416,8 +4515,17 @@ const commitStockForItem = useCallback(
     if (!saveError) {
       setWtsListingModalOpen(false);
       setStatus(t("library.status_marketplace_published"));
+      if (wtsListingItemId != null) {
+        setInvByItem((prev) => {
+          const cur = prev[wtsListingItemId] ?? emptyCounts();
+          return {
+            ...prev,
+            [wtsListingItemId]: { ...cur, wts: Math.max(1, cur.wts || 1) },
+          };
+        });
+      }
       await avisarFavoritos(userId, 'market_id', wtsListingItemId);
-      loadAll(); // Recarga la lista para ver los cambios
+      // Do not loadAll() — wiping the catalog here blanked the filter for ~1 min.
     } else {
       console.error("Error al publicar anuncio:", saveError.message);
     }
@@ -4497,6 +4605,23 @@ const commitStockForItem = useCallback(
             <BindersShortcut />
           </div>
           {loading && <CatalogLoadingFun />}
+          {!loading && loadingMore && (
+            <div
+              role="status"
+              style={{
+                textAlign: "center",
+                padding: "10px 14px",
+                borderRadius: 12,
+                background: "var(--bg-soft)",
+                border: "1px solid var(--color-border)",
+                color: "var(--text-muted)",
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              {t("library.filters.loading_catalog")}
+            </div>
+          )}
 
           {isMobileViewport && showFiltersPanel && (
             <button
@@ -4650,6 +4775,15 @@ const commitStockForItem = useCallback(
                   style={{ width: 16, height: 16, accentColor: "var(--color-primary)" }}
                 />
                 {t("library.filters.placed_in_binders")}
+              </label>
+              <label style={{ ...filterLabelStyle, minHeight: 38, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={fMultiQty}
+                  onChange={(e) => setFMultiQty(e.target.checked)}
+                  style={{ width: 16, height: 16, accentColor: "var(--color-primary)" }}
+                />
+                {t("library.filters.multi_qty")}
               </label>
             </div>
             )}

@@ -20,8 +20,24 @@ function fileStem(imageUrl: string | null | undefined) {
   return file.replace(/\.(apng|png|jpe?g|jfif|pjpeg|webp|gif|bmp|avif|svg|hei[cf])$/i, "");
 }
 
+/** Prefer path fingerprint over album_id so albums/ vs photocards/ twins collapse in the UI. */
 export function catalogTwinKey(it: TwinRow) {
-  return [it.album_id ?? "", it.version ?? "", it.member ?? "", fileStem(it.image_url) || it.id].join("|");
+  const url = String(it.image_url || "").split("?")[0].toLowerCase();
+  let path = url;
+  try {
+    path = decodeURIComponent(url);
+  } catch {
+    /* keep */
+  }
+  path = path
+    .replace(/^.*\/mock-pcs\/groups\/[^/]+\//, "")
+    .replace(/^albums?\/(korean|japanese|taiwanese)\/([^/]+)\/photocards\//, "$1-album/$2/")
+    .replace(/^photocards\/(korean|japanese|taiwanese)-albums?\//, "$1-album/")
+    .replace(/^eventos\//, "events/")
+    .replace(/\/tour\//g, "/tours/")
+    .replace(/\/photocard\//g, "/photocards/");
+  if (path && path.includes("/")) return path;
+  return [it.version ?? "", it.member ?? "", fileStem(it.image_url) || it.id].join("|");
 }
 
 function isPobRow(it: TwinRow) {

@@ -10823,7 +10823,19 @@ const becameWtt = prevWtt === 0 && nextWtt > 0;
       const up = await supabase
         .from("user_item_statuses")
         .upsert(rows as any, { onConflict: "user_id,item_id,status" });
-      if (up.error) throw new Error(up.error.message);
+      if (up.error) {
+        const msg = String(up.error.message || "");
+        const staleItem =
+          up.error.code === "23503" ||
+          /user_item_statuses_item_id_fkey/i.test(msg) ||
+          (/foreign key/i.test(msg) && /item_id/i.test(msg));
+        if (staleItem) {
+          throw new Error(
+            "Esa ficha ya no está en el catálogo (se unificó o movió). Recarga la página y vuelve a intentarlo."
+          );
+        }
+        throw new Error(up.error.message);
+      }
     }
 
     if (toDelete.length) {

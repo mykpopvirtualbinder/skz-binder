@@ -236,6 +236,7 @@
     "removal_locked_title": "No se puede añadir",
     "removal_locked": "Sale del catálogo el {date}. Si no la tenías, no puedes añadirla a tu stock.",
     "removal_locked_info": "Por qué no puedes añadirla",
+    "stale_item_refresh": "Esa ficha ya no está en el catálogo (se unificó o movió). Recargamos la lista; vuelve a intentarlo.",
     "modal": {
       "notas": "Notas",
       "placeholder_notas": "Escribe tus notas aquí...",
@@ -402,7 +403,9 @@
       "ot8": "Ot8",
       "unit": "Unit",
       "single": "Single",
-      "placed_in_binders": "En binders"
+      "placed_in_binders": "En binders",
+      "multi_qty": "Más de 1 unidad en stock",
+      "loading_catalog": "Cargando el resto del catálogo…"
     },
     "filters.all": "Todos",
     "filters.status": "Estado",
