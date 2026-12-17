@@ -98,7 +98,6 @@ const filterLabelStyle: React.CSSProperties = {
 import {
   CSSProperties,
   createContext,
-  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -3303,118 +3302,48 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     });
   };
   paintItems();
-  const firstLen = (first.data ?? []).length;
   setLoadingMore(true);
   setLoading(false);
   if (!silent) setStatus(user ? "Stock listo — cargando catálogo…" : "Cargando catálogo…");
 
-  const fetchCatalogApiPage = async (from: number) => {
+  // Catalog completion must NOT wait on folder-tree (slow disk walk). That only feeds filters.
+  void treePromise;
+  void membersPromise;
+
+  const restPromise = (async () => {
+    // One same-origin fetch. Progressive startTransition paints were getting interrupted by
+    // setLoadingMore(false) and left the UI stuck around page 76.
     let lastMessage = "error de red";
     for (let attempt = 0; attempt < 4; attempt++) {
-      if (catalogLoadGenRef.current !== loadGen) return { aborted: true as const, batch: [] as any[], error: null };
+      if (catalogLoadGenRef.current !== loadGen) return;
       try {
-        const res = await fetch(`/api/library-items-catalog?from=${from}&limit=${PAGE}`, { cache: "no-store" });
+        const res = await fetch("/api/library-items-catalog?all=1", { cache: "default" });
         if (!res.ok) {
           lastMessage = `HTTP ${res.status}`;
         } else {
-          const json = (await res.json()) as { rows?: any[]; error?: string };
+          const json = (await res.json()) as { rows?: any[]; count?: number; error?: string };
           if (json.error) {
             lastMessage = json.error;
           } else {
-            return { aborted: false as const, batch: json.rows ?? [], error: null };
+            if (catalogLoadGenRef.current !== loadGen) return;
+            pushRows(json.rows ?? []);
+            // Sync paint (not startTransition) so a later setLoadingMore cannot drop it.
+            paintItems();
+            catalogLoadedRef.current = true;
+            if (!silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
+            setLoadingMore(false);
+            return;
           }
         }
       } catch (e: unknown) {
         lastMessage = e instanceof Error ? e.message : "error de red";
       }
-      await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
-    }
-    return { aborted: false as const, batch: [] as any[], error: lastMessage };
-  };
-
-  const restPromise = (async () => {
-    // Same-origin API (service role) — browser→Supabase pagination was stalling ~page 76.
-    let expected = 0;
-    try {
-      const metaRes = await fetch("/api/library-items-catalog?meta=1", { cache: "no-store" });
-      if (metaRes.ok) {
-        const meta = (await metaRes.json()) as { count?: number };
-        expected = Number(meta.count) || 0;
-      }
-    } catch {
-      /* fall back to open-ended crawl */
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
     }
     if (catalogLoadGenRef.current !== loadGen) return;
-
-    const offsets: number[] = [];
-    if (expected > 0) {
-      for (let from = 0; from < expected; from += PAGE) offsets.push(from);
-    } else if (firstLen === PAGE) {
-      // Unknown total: keep walking until a short page.
-      let from = 0;
-      while (true) {
-        const { aborted, batch, error } = await fetchCatalogApiPage(from);
-        if (aborted) return;
-        if (error) {
-          if (catalogLoadGenRef.current === loadGen) {
-            setError(`Catálogo incompleto (offset ${from}): ${error}`);
-          }
-          break;
-        }
-        pushRows(batch);
-        startTransition(() => {
-          paintItems();
-        });
-        if (batch.length < PAGE) break;
-        from += PAGE;
-      }
-      if (catalogLoadGenRef.current !== loadGen) return;
-      catalogLoadedRef.current = true;
-      startTransition(() => {
-        paintItems();
-      });
-      return;
-    } else {
-      if (catalogLoadGenRef.current === loadGen) catalogLoadedRef.current = true;
-      return;
-    }
-
-    const CONCURRENCY = 3;
-    let next = 0;
-    let hardError: string | null = null;
-    let pagesSincePaint = 0;
-    const workers = Array.from({ length: Math.min(CONCURRENCY, offsets.length) }, async () => {
-      while (true) {
-        if (catalogLoadGenRef.current !== loadGen || hardError) return;
-        const i = next++;
-        if (i >= offsets.length) return;
-        const from = offsets[i]!;
-        const { aborted, batch, error } = await fetchCatalogApiPage(from);
-        if (aborted) return;
-        if (error) {
-          hardError = `Catálogo incompleto (offset ${from}): ${error}`;
-          return;
-        }
-        pushRows(batch);
-        pagesSincePaint += 1;
-        if (pagesSincePaint >= 2) {
-          pagesSincePaint = 0;
-          startTransition(() => {
-            paintItems();
-          });
-        }
-      }
-    });
-    await Promise.all(workers);
-    if (catalogLoadGenRef.current !== loadGen) return;
-    if (hardError) {
-      setError(hardError);
-    } else {
-      catalogLoadedRef.current = true;
-    }
-    startTransition(() => {
-      paintItems();
-    });
+    setError(`Catálogo incompleto: ${lastMessage}`);
+    paintItems();
+    setLoadingMore(false);
   })();
 
   const [gRes, aRes] = await Promise.all([groupsPromise, albumsPromise]);
@@ -3439,15 +3368,13 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     }
   }
 
-  void Promise.all([treePromise, restPromise, membersPromise]).then(async () => {
+  void restPromise.then(() => {
     if (catalogLoadGenRef.current !== loadGen) return;
     if (!(user && !uParam)) {
       setRemovalByItem({});
       setLockedByItem({});
       setPersonalItems([]);
     }
-    if (!silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
-    setLoadingMore(false);
   });
 }, [loadPlacedAcrossBinder, rebuildInvMap, uParam]);
 useEffect(() => {

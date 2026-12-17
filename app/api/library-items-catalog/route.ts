@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase-admin";
+import { peekScanCache, setScanCache } from "@/lib/server-catalog-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,20 +10,51 @@ const ITEM_SELECT =
   "id, name, image_url, back_image_url, group_id, album_id, type, version, version_name, member";
 
 const MAX_LIMIT = 2000;
+const ALL_CACHE_KEY = "library-items-catalog-all-v1";
+const CACHE_HEADERS = { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=600" };
 
-/** Public catalog rows for Biblioteca — server-side pagination (avoids browser Supabase crawl stalls). */
+async function fetchAllItemRows() {
+  const cached = peekScanCache<any[]>(ALL_CACHE_KEY, 60_000);
+  if (cached) return cached;
+
+  const admin = createServiceRoleClient();
+  const PAGE = 1000;
+  const rows: any[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from("items")
+      .select(ITEM_SELECT)
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < PAGE) break;
+  }
+  setScanCache(ALL_CACHE_KEY, rows);
+  return rows;
+}
+
+/** Public catalog rows for Biblioteca — server-side (avoids browser Supabase crawl stalls). */
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const admin = createServiceRoleClient();
 
     if (url.searchParams.get("meta") === "1") {
+      const cached = peekScanCache<any[]>(ALL_CACHE_KEY, 60_000);
+      if (cached) {
+        return NextResponse.json({ count: cached.length }, { headers: CACHE_HEADERS });
+      }
       const { count, error } = await admin.from("items").select("id", { count: "exact", head: true });
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json(
-        { count: count ?? 0 },
-        { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300" } }
-      );
+      return NextResponse.json({ count: count ?? 0 }, { headers: CACHE_HEADERS });
+    }
+
+    // One response for the whole catalog (~3.5MB). Prefer this from the library client.
+    if (url.searchParams.get("all") === "1") {
+      const rows = await fetchAllItemRows();
+      return NextResponse.json({ rows, count: rows.length }, { headers: CACHE_HEADERS });
     }
 
     const from = Math.max(0, Math.floor(Number(url.searchParams.get("from") || 0) || 0));
@@ -44,7 +76,7 @@ export async function GET(req: Request) {
         from,
         nextFrom: rows.length < limit ? null : from + rows.length,
       },
-      { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300" } }
+      { headers: CACHE_HEADERS }
     );
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : "library catalog error";
