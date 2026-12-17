@@ -1105,6 +1105,7 @@ function LibraryItemCard({
   disableEdits,
   hideBinder,
   markTour,
+  eagerImages,
   selectMode,
   selected,
   onToggleSelected,
@@ -1131,6 +1132,8 @@ function LibraryItemCard({
   disableEdits?: boolean;
   hideBinder?: boolean;
   markTour?: boolean;
+  /** Visible page: start fetching images immediately (do not wait for full catalog). */
+  eagerImages?: boolean;
   selectMode?: boolean;
   selected?: boolean;
   onToggleSelected?: () => void;
@@ -1322,9 +1325,11 @@ function LibraryItemCard({
       >
         {item.image_url ? (
           <ImageWithExtensionFallback
-            key={`lib-card-f-${item.id}-${item.image_url}`}
+            key={`lib-card-f-${item.id}`}
             src={item.image_url}
             alt=""
+            loading={eagerImages ? "eager" : "lazy"}
+            fetchPriority={eagerImages ? "high" : undefined}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
@@ -1358,11 +1363,12 @@ function LibraryItemCard({
       >
         {(item.back_image_url ?? DEFAULT_BACK_URL) ? (
           <ImageWithExtensionFallback
-            key={`lib-card-b-${item.id}-${item.back_image_url ?? DEFAULT_BACK_URL}`}
+            key={`lib-card-b-${item.id}`}
             src={item.back_image_url ?? DEFAULT_BACK_URL}
             frontSrcForBack={item.image_url ?? undefined}
             fallbackSrc={DEFAULT_BACK_URL}
             alt=""
+            loading={eagerImages ? "eager" : "lazy"}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
@@ -2791,6 +2797,7 @@ function LibraryContent() {
         const [fInBinder, setFInBinder] = useState(false);
         const [fMultiQty, setFMultiQty] = useState(false);
         const catalogRawRef = useRef<any[]>([]);
+        const catalogItemsRef = useRef<ItemRow[]>([]);
         const catalogLoadedRef = useRef(false);
         const catalogLoadGenRef = useRef(0);
         const vacantItemIdsRef = useRef<Set<number>>(new Set());
@@ -3124,6 +3131,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
       catalogRawRef.current.push(row);
     }
     const itemsData = mapCatalogItemRows(catalogRawRef.current, catalogRef.current);
+    catalogItemsRef.current = itemsData;
     setItems(itemsData);
     return;
   }
@@ -3290,20 +3298,38 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   };
   pushRows(ownedItemRows);
   pushRows(first.data);
-  const paintItems = () => {
+  const reuseStableItems = (itemsData: ItemRow[]) => {
+    const prevById = new Map(catalogItemsRef.current.map((it) => [it.id, it]));
+    return itemsData.map((it) => {
+      const prev = prevById.get(it.id);
+      if (
+        prev &&
+        prev.image_url === it.image_url &&
+        prev.back_image_url === it.back_image_url &&
+        prev.source_image_url === it.source_image_url
+      ) {
+        return prev;
+      }
+      return it;
+    });
+  };
+
+  const paintItems = (itemsData: ItemRow[]) => {
     if (catalogLoadGenRef.current !== loadGen) return;
-    catalogRawRef.current = all.slice();
-    const itemsData = dropVacant(mapCatalogItemRows(all, catalogRef.current));
-    setItems(itemsData);
+    const stable = reuseStableItems(itemsData);
+    catalogItemsRef.current = stable;
+    setItems(stable);
     setCardFace((prev) => {
       const next = { ...prev };
-      itemsData.forEach((it) => {
+      stable.forEach((it) => {
         if (!next[it.id]) next[it.id] = "front";
       });
       return next;
     });
   };
-  paintItems();
+
+  catalogRawRef.current = all.slice();
+  paintItems(dropVacant(mapCatalogItemRows(all, catalogRef.current)));
   setLoadingMore(true);
   setLoading(false);
   if (!silent) setStatus(user ? "Stock listo — cargando catálogo…" : "Cargando catálogo…");
@@ -3313,8 +3339,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
   void membersPromise;
 
   const restPromise = (async () => {
-    // One same-origin fetch. Progressive startTransition paints were getting interrupted by
-    // setLoadingMore(false) and left the UI stuck around page 76.
+    // One same-origin fetch. Yield while mapping so first-page images keep loading/painting.
     let lastMessage = "error de red";
     for (let attempt = 0; attempt < 4; attempt++) {
       if (catalogLoadGenRef.current !== loadGen) return;
@@ -3329,8 +3354,24 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
           } else {
             if (catalogLoadGenRef.current !== loadGen) return;
             pushRows(json.rows ?? []);
-            // Sync paint (not startTransition) so a later setLoadingMore cannot drop it.
-            paintItems();
+            catalogRawRef.current = all.slice();
+
+            // Two rAFs: let the browser commit the first paint and start image requests.
+            await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+            if (catalogLoadGenRef.current !== loadGen) return;
+
+            const rawAll = catalogRawRef.current;
+            const mapped: ItemRow[] = [];
+            const MAP_CHUNK = 400;
+            for (let i = 0; i < rawAll.length; i += MAP_CHUNK) {
+              if (catalogLoadGenRef.current !== loadGen) return;
+              mapped.push(...mapCatalogItemRows(rawAll.slice(i, i + MAP_CHUNK), catalogRef.current));
+              if (i + MAP_CHUNK < rawAll.length) {
+                await new Promise<void>((r) => setTimeout(r, 0));
+              }
+            }
+            if (catalogLoadGenRef.current !== loadGen) return;
+            paintItems(dropVacant(mapped));
             catalogLoadedRef.current = true;
             if (!silent) setStatus(user ? "Inventario listo ✅" : "Catálogo listo ✅");
             setLoadingMore(false);
@@ -3344,7 +3385,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     }
     if (catalogLoadGenRef.current !== loadGen) return;
     setError(`Catálogo incompleto: ${lastMessage}`);
-    paintItems();
+    paintItems(dropVacant(mapCatalogItemRows(all, catalogRef.current)));
     setLoadingMore(false);
   })();
 
@@ -3392,7 +3433,9 @@ useEffect(() => {
   if (!catalogRawRef.current.length) return;
   const vacant = vacantItemIdsRef.current;
   const mapped = mapCatalogItemRows(catalogRawRef.current, catalog);
-  setItems(vacant.size ? mapped.filter((it) => !vacant.has(it.id)) : mapped);
+  const next = vacant.size ? mapped.filter((it) => !vacant.has(it.id)) : mapped;
+  catalogItemsRef.current = next;
+  setItems(next);
 }, [catalog]);
 useEffect(() => {
   const onDown = (e: MouseEvent) => {
@@ -5136,6 +5179,7 @@ const commitStockForItem = useCallback(
                     onOpen={() => setOpenItemId(it.id)}
                     hideBinder={catalog === "inclusions"}
                     markTour={cardIndex === 0}
+                    eagerImages
                     removalNote={removalByItem[it.id]
                       ? t("library.removal_on", {
                           date: new Date(removalByItem[it.id]).toLocaleDateString(profile?.language === "en" ? "en" : "es", { day: "numeric", month: "long", year: "numeric" }),
