@@ -115,6 +115,8 @@ type ItemRow = {
   id: number;
   name: string | null;
   image_url: string | null;
+  /** Original Supabase path; used for twin dedupe (display URL is resolved). */
+  source_image_url?: string | null;
   back_image_url: string | null;
   group_id: number | null;
   album_id: number | null;
@@ -165,10 +167,9 @@ function mapCatalogItemRows(all: any[], catalog: LibraryCatalog, keepPersonal = 
       image_url: r.image_url,
       version: r.version,
     }) === "pob";
-    const front =
-      typeof r.image_url === "string" && r.image_url.trim()
-        ? resolveMockPcImageUrl(r.image_url.trim())
-        : null;
+    const rawFront =
+      typeof r.image_url === "string" && r.image_url.trim() ? r.image_url.trim() : null;
+    const front = rawFront ? resolveMockPcImageUrl(rawFront) : null;
     const back = front
       ? resolveMockPcBackUrl(front, r.back_image_url)
       : typeof r.back_image_url === "string" && r.back_image_url.trim()
@@ -178,6 +179,7 @@ function mapCatalogItemRows(all: any[], catalog: LibraryCatalog, keepPersonal = 
       id: Number(r.id),
       name: r.name ?? null,
       image_url: front || null,
+      source_image_url: rawFront,
       back_image_url: back || null,
       group_id: Number.isFinite(Number(r.group_id)) ? Number(r.group_id) : null,
       album_id: Number.isFinite(Number(r.album_id)) ? Number(r.album_id) : null,

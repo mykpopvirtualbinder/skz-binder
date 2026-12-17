@@ -6,6 +6,8 @@ type TwinRow = {
   version?: string | null;
   member?: string | null;
   image_url?: string | null;
+  /** Raw DB path before resolveMockPcImageUrl — required so URL fixes do not fake-collapse distinct cards. */
+  source_image_url?: string | null;
   type?: string | null;
 };
 
@@ -22,7 +24,11 @@ function fileStem(imageUrl: string | null | undefined) {
 
 /** Prefer path fingerprint over album_id so albums/ vs photocards/ twins collapse in the UI. */
 export function catalogTwinKey(it: TwinRow) {
-  const url = String(it.image_url || "").split("?")[0].toLowerCase();
+  // Never fingerprint the post-resolve display URL: resolveMockPcImageUrl can map many DB
+  // rows onto one path and then hide ~30% of the library (the "76 pages" bug).
+  const url = String(it.source_image_url || it.image_url || "")
+    .split("?")[0]
+    .toLowerCase();
   let path = url;
   try {
     path = decodeURIComponent(url);
@@ -37,7 +43,7 @@ export function catalogTwinKey(it: TwinRow) {
     .replace(/\/tour\//g, "/tours/")
     .replace(/\/photocard\//g, "/photocards/");
   if (path && path.includes("/")) return path;
-  return [it.version ?? "", it.member ?? "", fileStem(it.image_url) || it.id].join("|");
+  return [it.version ?? "", it.member ?? "", fileStem(it.source_image_url || it.image_url) || it.id].join("|");
 }
 
 function isPobRow(it: TwinRow) {
