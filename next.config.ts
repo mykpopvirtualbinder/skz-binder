@@ -237,55 +237,64 @@ const nextConfig: NextConfig = {
           source: "/mock-pcs/groups/:group/others/seasons-greetings/:region/:year/photocards/:path*",
           destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:region/:year/:path*",
         },
-        // SKZ2020 SG (JP): files live at japanese-albums/skz2020/*, not under album/ or pob/
-        {
-          source:
-            "/mock-pcs/groups/:group/albums/japanese/skz2020/photocards/:path*",
-          destination:
-            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/:path*",
-        },
-        {
-          source:
-            "/mock-pcs/groups/:group/albums/japanese/skz2020/pobs/skz2020-pc-calendar/:path*",
-          destination:
-            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
-        },
-        {
-          source:
-            "/mock-pcs/groups/:group/albums/japanese/skz2020/skz2020-pc-calendar/:path*",
-          destination:
-            "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
-        },
-        // New local tree → production tree (file missing on Vercel)
-        ...albumSidecarMockPcRewrites(),
-        {
-          source: "/mock-pcs/groups/:group/albums/korean/:album/photocards/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/korean-album/:album/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/albums/japanese/:album/photocards/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/japanese-albums/:album/album/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/albums/taiwanese/:album/photocards/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/taiwanese-albums/:album/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/events/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/events/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/eventos/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/events/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/others/seasons-greetings/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:path*",
-        },
-        {
-          source: "/mock-pcs/groups/:group/otros/seasons-greetings/:path*",
-          destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:path*",
-        },
+        // SKZ2020 production copies live under photocards/. Local uses albums/japanese/skz2020.
+        ...(process.env.VERCEL
+          ? [
+              {
+                source:
+                  "/mock-pcs/groups/:group/albums/japanese/skz2020/photocards/:path*",
+                destination:
+                  "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/:path*",
+              },
+              {
+                source:
+                  "/mock-pcs/groups/:group/albums/japanese/skz2020/pobs/skz2020-pc-calendar/:path*",
+                destination:
+                  "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
+              },
+              {
+                source:
+                  "/mock-pcs/groups/:group/albums/japanese/skz2020/skz2020-pc-calendar/:path*",
+                destination:
+                  "/mock-pcs/groups/:group/photocards/japanese-albums/skz2020/skz2020-pc-calendar/:path*",
+              },
+            ]
+          : []),
+        // Production (Vercel) does not ship albums/events/others. Local disk does,
+        // so these fallbacks stay off outside Vercel and the clean folders are served.
+        ...(process.env.VERCEL
+          ? [
+              ...albumSidecarMockPcRewrites(),
+              {
+                source: "/mock-pcs/groups/:group/albums/korean/:album/photocards/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/korean-album/:album/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/albums/japanese/:album/photocards/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/japanese-albums/:album/album/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/albums/taiwanese/:album/photocards/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/taiwanese-albums/:album/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/events/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/events/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/eventos/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/events/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/others/seasons-greetings/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:path*",
+              },
+              {
+                source: "/mock-pcs/groups/:group/otros/seasons-greetings/:path*",
+                destination: "/mock-pcs/groups/:group/photocards/seasons-greetings/:path*",
+              },
+            ]
+          : []),
         {
           source: "/mock-pcs/groups/:group/album/:path*",
           destination: "/mock-pcs/groups/:group/albums/:path*",

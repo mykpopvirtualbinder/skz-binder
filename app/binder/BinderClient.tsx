@@ -336,8 +336,10 @@ function itemHasPickerStock(c: StatusCounts | undefined) {
   );
 }
 
-function withResolvedPcImages<T extends { image_url?: string | null; back_image_url?: string | null }>(row: T): T {
-  const front = typeof row.image_url === "string" ? resolveMockPcImageUrl(row.image_url) : row.image_url;
+function withResolvedPcImages<T extends { image_url?: string | null; back_image_url?: string | null; source_image_url?: string | null }>(row: T): T {
+  const existingSource = typeof row.source_image_url === "string" && row.source_image_url.trim() ? row.source_image_url.trim() : null;
+  const rawFront = existingSource || (typeof row.image_url === "string" ? row.image_url : null);
+  const front = rawFront ? resolveMockPcImageUrl(rawFront) : row.image_url;
   const stored = typeof row.back_image_url === "string" ? row.back_image_url : null;
   const back =
     typeof front === "string" && front
@@ -345,7 +347,7 @@ function withResolvedPcImages<T extends { image_url?: string | null; back_image_
       : stored
         ? resolveMockPcImageUrl(stored)
         : row.back_image_url;
-  return { ...row, image_url: front || null, back_image_url: back || null };
+  return { ...row, source_image_url: rawFront, image_url: front || null, back_image_url: back || null };
 }
 
 /** PostgREST caps a single select at ~1000 rows. */

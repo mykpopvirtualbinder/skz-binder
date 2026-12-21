@@ -8,6 +8,10 @@ function regionProdFolder(region: string): string {
 }
 
 function remapLegacyAlbumTreePath(pathname: string): string | null {
+  // Local disk serves albums/, events/, others/. Production does not ship those
+  // folders, so only the deployed site remaps them onto photocards/.
+  if (!process.env.VERCEL) return null;
+
   // Production files live under /photocards and /inclusions. Never move those
   // away to /albums or the deployed site 404s.
   if (/\/groups\/[^/]+\/(photocards|inclusions)\//i.test(pathname)) {

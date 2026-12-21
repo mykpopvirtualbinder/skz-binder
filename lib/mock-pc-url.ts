@@ -681,9 +681,19 @@ function stemPrefixVariants(stem: string, url: string): string[] {
   return out;
 }
 
+function preferCleanLocalLayout() {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 function productionLayoutScore(pathname: string): number {
   const p = String(pathname || "");
   let score = 0;
+  if (preferCleanLocalLayout()) {
+    if (/\/groups\/[^/]+\/(albums|events|others|inclusions)\//i.test(p)) score += 40;
+    if (/\/groups\/[^/]+\/photocards\//i.test(p)) score -= 10;
+  }
   if (/portadas-album/i.test(p) || /^\/albums\//i.test(p)) {
     if (/^\/albums\//i.test(p)) score += 40;
     if (/\/photocards\/.*portadas-album/i.test(p)) score -= 25;

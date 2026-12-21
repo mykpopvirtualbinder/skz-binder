@@ -6,7 +6,7 @@ import AdRailLayout from "../components/AdRailLayout";
 import ImageWithExtensionFallback from "../components/ImageWithExtensionFallback";
 import { isMockPcBackPath, resolveMockPcBackUrl, resolveMockPcImageUrl } from "@/lib/mock-pc-url";
 import { memberIsIn, prettyMemberLabel as formatMemberLabel, queryLooksLikeIn } from "@/lib/member-labels";
-import { dedupeCatalogTwins } from "@/lib/catalog-twins";
+import { catalogTwinKey, dedupeCatalogTwins } from "@/lib/catalog-twins";
 
 import { hasComplimentaryAccess } from "@/lib/equipo-vip";
 import PhotoPageImport from "../binder/PhotoPageImport";
@@ -125,6 +125,8 @@ type ItemRow = {
   version_name?: string | null;
   member: string | null;
   isPob?: boolean;
+  album_name?: string | null;
+  catalog_sort_id?: number;
 };
 
 export type LibraryCatalog = "photocards" | "inclusions";
@@ -503,7 +505,16 @@ function collectionNameFilterLabel(kind: Exclude<LibraryCollectionKind, "all">, 
 }
 
 function collectionKindForItem(item: ItemRow, albumName: string): Exclude<LibraryCollectionKind, "all"> {
-  const fromItem = itemLibraryCollectionKind(item);
+  const fromItem = itemLibraryCollectionKind({
+    ...item,
+    image_url: item.source_image_url || item.image_url,
+  });
+  // Path wins for the chip. If the album row was misnamed as SG (skz2020-seasons-greetings)
+  // but the file lives in an album folder, show Álbum.
+  if (fromItem === "albums") return "albums";
+  if (albumName && isSeasonsGreetings(albumName) && fromItem === "other") {
+    return dbAlbumCollectionKind(albumName);
+  }
   if (fromItem !== "other") return fromItem;
   return dbAlbumCollectionKind(albumName);
 }
@@ -1783,7 +1794,7 @@ function ItemModal({
   const unitLabel = unitType === "ot8" ? t('library.filters.ot8') : unitType === "unit" ? t('library.filters.unit') : t('library.filters.single');
   const collectionKind = collectionKindForItem(item, albumName);
   const collectionLabel = collectionChipLabel(collectionKind, t);
-  const albumRegionKey = deriveAlbumRegionKey({ image_url: String(item.image_url || "") });
+  const albumRegionKey = deriveAlbumRegionKey({ image_url: String(item.source_image_url || item.image_url || "") });
   const albumRegionLabel = albumRegionKey
     ? t(`merch.album_regions_${albumRegionKey}`)
     : null;
@@ -3130,7 +3141,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
       seen.add(id);
       catalogRawRef.current.push(row);
     }
-    const itemsData = mapCatalogItemRows(catalogRawRef.current, catalogRef.current);
+    const itemsData = mapCatalogItemRows(catalogRawRef.current, catalogRef.current).sort((a, b) => a.id - b.id);
     catalogItemsRef.current = itemsData;
     setItems(itemsData);
     return;
@@ -3296,6 +3307,22 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
       all.push(row);
     }
   };
+  const replaceRows = (rows: any[] | null | undefined) => {
+    const indexById = new Map<number, number>();
+    all.forEach((row, index) => indexById.set(Number(row?.id), index));
+    for (const row of rows || []) {
+      const id = Number(row?.id);
+      if (!Number.isFinite(id)) continue;
+      const existing = indexById.get(id);
+      if (existing == null) {
+        indexById.set(id, all.length);
+        seenIds.add(id);
+        all.push(row);
+      } else {
+        all[existing] = row;
+      }
+    }
+  };
   pushRows(ownedItemRows);
   pushRows(first.data);
   const reuseStableItems = (itemsData: ItemRow[]) => {
@@ -3316,7 +3343,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
 
   const paintItems = (itemsData: ItemRow[]) => {
     if (catalogLoadGenRef.current !== loadGen) return;
-    const stable = reuseStableItems(itemsData);
+    const stable = reuseStableItems(itemsData).sort((a, b) => a.id - b.id);
     catalogItemsRef.current = stable;
     setItems(stable);
     setCardFace((prev) => {
@@ -3344,7 +3371,10 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
     for (let attempt = 0; attempt < 4; attempt++) {
       if (catalogLoadGenRef.current !== loadGen) return;
       try {
-        const res = await fetch("/api/library-items-catalog?all=1", { cache: "default" });
+        const localHost =
+          typeof window !== "undefined" &&
+          (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+        const res = await fetch("/api/library-items-catalog?all=1", { cache: localHost ? "no-store" : "default" });
         if (!res.ok) {
           lastMessage = `HTTP ${res.status}`;
         } else {
@@ -3353,7 +3383,7 @@ const loadAll = useCallback(async (opts?: { silent?: boolean }) => {
             lastMessage = json.error;
           } else {
             if (catalogLoadGenRef.current !== loadGen) return;
-            pushRows(json.rows ?? []);
+            replaceRows(json.rows ?? []);
             catalogRawRef.current = all.slice();
 
             // Two rAFs: let the browser commit the first paint and start image requests.
@@ -3433,7 +3463,7 @@ useEffect(() => {
   if (!catalogRawRef.current.length) return;
   const vacant = vacantItemIdsRef.current;
   const mapped = mapCatalogItemRows(catalogRawRef.current, catalog);
-  const next = vacant.size ? mapped.filter((it) => !vacant.has(it.id)) : mapped;
+  const next = (vacant.size ? mapped.filter((it) => !vacant.has(it.id)) : mapped).sort((a, b) => a.id - b.id);
   catalogItemsRef.current = next;
   setItems(next);
 }, [catalog]);
@@ -3487,7 +3517,7 @@ const fAlbumMatchingIds = useMemo(() => {
 function itemBelongsToFolderAlbum(it: ItemRow, folder: FolderTreeAlbum): boolean {
   const albumName = it.album_id != null ? albumById[it.album_id]?.name ?? "" : "";
   if (albumName && folderAlbumMatchesTitle(folder, albumName)) return true;
-  const raw = String(it.image_url || "").split("?")[0];
+  const raw = String(it.source_image_url || it.image_url || "").split("?")[0];
   let url = raw.toLowerCase();
   try {
     url = decodeURIComponent(raw).toLowerCase();
@@ -3550,7 +3580,7 @@ function itemMatchesCollectionKind(it: ItemRow, kind: LibraryCollectionKind): bo
   if (String(it.version || "") === "personal") return kind === "personal";
   if (kind === "personal") return false;
   if (kind === "all") return true;
-  if (itemLibraryCollectionKind(it) === kind) return true;
+  if (itemLibraryCollectionKind({ ...it, image_url: it.source_image_url || it.image_url }) === kind) return true;
   if (it.album_id != null) {
     const albumName = albumById[it.album_id]?.name ?? "";
     if (albumName && dbAlbumCollectionKind(albumName) === kind) return true;
@@ -3772,7 +3802,7 @@ const collectionKindOptions = useMemo(() => {
   }
   for (const it of items) {
     if (fGroup !== "all" && (it.group_id ?? null) !== fGroup) continue;
-    present.add(itemLibraryCollectionKind(it));
+    present.add(itemLibraryCollectionKind({ ...it, image_url: it.source_image_url || it.image_url }));
   }
   for (const [idStr, album] of Object.entries(albumById)) {
     if (fGroup !== "all" && album.group_id !== fGroup) continue;
@@ -4003,7 +4033,11 @@ const filtered = useMemo(() => {
       if (pobKindFromItem(it) !== fPobKind) return false;
     }
 
-    if (fInBinder && placedReady && !(placedByItem[it.id] > 0)) return false;
+    if (fInBinder && placedReady) {
+      const key = catalogTwinKey(it);
+      const placed = items.some((row) => catalogTwinKey(row) === key && (placedByItem[row.id] ?? 0) > 0);
+      if (!placed) return false;
+    }
     if (fMultiQty) {
       const owned =
         (counts.have || 0) + (counts.wtt || 0) + (counts.wts || 0) + (counts.on_its_way || 0);
@@ -4012,11 +4046,22 @@ const filtered = useMemo(() => {
 
     return matchesQuery(it, q, itemSearchExtra(it));
   });
-  const unique = dedupeCatalogTwins(list, (id) => {
+  const named = list.map((it) => ({
+    ...it,
+    album_name: it.album_id != null ? albumById[it.album_id]?.name ?? null : null,
+  }));
+  const unique = dedupeCatalogTwins(named, (id) => {
     const counts = invByItem[id] ?? emptyCounts();
     return counts.have + counts.wtt + counts.wts + counts.on_its_way + counts.wish;
   });
-  if (catalogSort === "default") return unique;
+  if (catalogSort === "default") {
+    const sortId = (it: ItemRow) => {
+      const id = it.catalog_sort_id ?? it.id;
+      // Local-only folder rows use negative ids until they get a catalog row.
+      return id < 0 ? 1_000_000_000 + Math.abs(id) % 1_000_000_000 : id;
+    };
+    return [...unique].sort((a, b) => sortId(a) - sortId(b));
+  }
   const copy = [...unique];
   copy.sort((a, b) => {
     if (catalogSort === "album") {
@@ -4113,7 +4158,7 @@ const persistWttQty = useCallback(
     async (itemId: number, value: number) => {
       if (!requireLoggedIn(userId, showAlert, t)) return;
       if (isViewingOtherUser) return;
-      if (!Number.isFinite(itemId)) return;
+      if (!Number.isFinite(itemId) || itemId <= 0) return;
       const qty = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
       
       const offerIds = wttOfferByItem[itemId] ?? readWttOffer(itemId).ids ?? []; // 👈 ¡Rescatamos los IDs!
@@ -4285,7 +4330,11 @@ useEffect(() => {
 
 const commitStockForItem = useCallback(
   async (itemId: number, next: Record<PersistStatus, number>) => {
-    if (!requireLoggedIn(userId, showAlert, t)) return; 
+    if (!requireLoggedIn(userId, showAlert, t)) return;
+    if (!Number.isFinite(itemId) || itemId <= 0) {
+      showAlert(t("library.removal_locked_title") || "Catálogo", "Esta pieza sale de las carpetas locales y aún no tiene ficha para guardar stock.");
+      return;
+    }
     setError(null); 
 
     // 1. Limpieza de datos: aseguramos que todo sea número y >= 0
@@ -4440,6 +4489,10 @@ const commitStockForItem = useCallback(
     if (!requireLoggedIn(userId, showAlert, t)) return;
     const positive = (Object.keys(bulkDraft) as PersistStatus[]).filter((key) => bulkDraft[key] > 0);
     if (!positive.length || !selectedIds.length) return;
+    if (selectedIds.some((id) => id <= 0)) {
+      showAlert(t("library.removal_locked_title") || "Catálogo", "Hay piezas de las carpetas locales que aún no tienen ficha para guardar stock.");
+      return;
+    }
     setBulkSaving(true);
     setError(null);
     const rows = selectedIds.flatMap((itemId) =>
@@ -4553,7 +4606,7 @@ const commitStockForItem = useCallback(
   // 👆 HASTA AQUÍ 👆
  
   const handleWtsListingSaved = async () => {
-    if (!userId || !wtsListingItemId) return;
+    if (!userId || !wtsListingItemId || wtsListingItemId <= 0) return;
    
     // 1. Recuperamos los datos que el usuario escribió en el modal (guardados en localStorage)
     const priceValue = localStorage.getItem(`binder:price:${wtsListingItemId}`);
@@ -5125,7 +5178,8 @@ const commitStockForItem = useCallback(
           >
             {paginatedItems.map((it, cardIndex) => {
               const counts = invByItem[it.id] ?? emptyCounts();
-              const inBinder = placedByItem[it.id] ?? 0;
+              const twinKey = catalogTwinKey(it);
+              const inBinder = items.reduce((n, row) => n + (catalogTwinKey(row) === twinKey ? placedByItem[row.id] ?? 0 : 0), 0);
               const faceValue = cardFace[it.id] ?? "front";
               const groupName = it.group_id ? (groupNameById[it.group_id] ?? `Grupo ${it.group_id}`) : "—";
               const albumName = it.album_id ? (albumById[it.album_id]?.name ?? `Álbum ${it.album_id}`) : "—";
@@ -5318,11 +5372,12 @@ const commitStockForItem = useCallback(
           {/* 👆 FIN PAGINACIÓN 👆 */}
       {openItemId !== null &&
         (() => {
-          const it = items.find((x) => x.id === openItemId) ?? personalItems.find((x) => x.id === openItemId);
+          const it = filtered.find((x) => x.id === openItemId) ?? items.find((x) => x.id === openItemId) ?? personalItems.find((x) => x.id === openItemId);
           if (!it) return null;
 
           const counts = invByItem[it.id] ?? emptyCounts();
-          const inBinder = placedByItem[it.id] ? 1 : 0;
+          const twinKey = catalogTwinKey(it);
+          const inBinder = items.some((row) => catalogTwinKey(row) === twinKey && (placedByItem[row.id] ?? 0) > 0) ? 1 : 0;
 
           const groupName = it.group_id ? (groupNameById[it.group_id] ?? `Grupo ${it.group_id}`) : "—";
 
