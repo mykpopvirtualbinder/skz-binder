@@ -90,7 +90,7 @@ function listDirs(dir: string): string[] {
   try {
     return fs
       .readdirSync(dir, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
+      .filter((e) => e.isDirectory() || (e.isSymbolicLink() && fs.existsSync(path.join(dir, e.name)) && fs.statSync(path.join(dir, e.name)).isDirectory()))
       .map((e) => e.name)
       .filter((n) => !n.startsWith(".") && !/^silvia/i.test(n) && !SKIP_DIR_NAMES.test(n));
   } catch {

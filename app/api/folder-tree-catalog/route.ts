@@ -52,6 +52,13 @@ export async function GET() {
 
     const cwd = process.cwd();
     const committed = readCommitted(cwd);
+    // Local disk has the organized folders. The committed JSON is the production index.
+    if (!process.env.VERCEL) {
+      const scanned = scanFolderTreeCatalog(cwd);
+      const catalog = scanned.albums.length > 0 ? scanned : committed;
+      setScanCache("folder-tree-catalog", catalog);
+      return NextResponse.json(await withoutRemoved(catalog), { headers: { "Cache-Control": "no-store" } });
+    }
     if (committed.albums.length > 0) {
       setScanCache("folder-tree-catalog", committed);
       refreshInBackground(cwd);
