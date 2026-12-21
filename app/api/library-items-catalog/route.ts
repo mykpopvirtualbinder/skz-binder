@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase-admin";
 import { peekScanCache, setScanCache } from "@/lib/server-catalog-cache";
 import { alignLibraryCatalogRows, cleanFolderTreeReady } from "@/lib/clean-folder-align";
+import { libraryPageCount, libraryVisibleCount } from "@/lib/library-visible-count";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,13 +62,19 @@ export async function GET(req: Request) {
     const admin = createServiceRoleClient();
 
     if (url.searchParams.get("meta") === "1") {
-      const cached = peekScanCache<any[]>(ALL_CACHE_KEY, 60_000);
-      if (cached) {
-        return NextResponse.json({ count: cached.length }, { headers: CACHE_HEADERS });
-      }
-      const { count, error } = await admin.from("items").select("id", { count: "exact", head: true });
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json({ count: count ?? 0 }, { headers: CACHE_HEADERS });
+      const rows = await alignedRows(await fetchAllItemRows(), true);
+      const photocards = libraryVisibleCount(rows, "photocards");
+      const inclusions = libraryVisibleCount(rows, "inclusions");
+      return NextResponse.json(
+        {
+          count: rows.length,
+          photocards,
+          inclusions,
+          photocardsPages: libraryPageCount(photocards),
+          inclusionsPages: libraryPageCount(inclusions),
+        },
+        { headers: CACHE_HEADERS },
+      );
     }
 
     // One response for the whole catalog (~3.5MB). Prefer this from the library client.

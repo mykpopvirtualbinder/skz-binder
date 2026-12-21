@@ -27,7 +27,7 @@ export function encodeMockPcPathUrl(url: string): string {
 
 // --- Resolución de URLs mock-pcs (Season's Greetings, POB por año, etc.) ---
 
-const MAX_CANDIDATES = 32;
+const MAX_CANDIDATES = 48;
 
 function memberTailFromStem(stem: string): string | null {
   const m = stem.match(/-(?:front|back)-(.+)$/i);
@@ -395,6 +395,69 @@ function pushSeasonsGreetingsAliases(push: (s: string) => void, root: string, re
   }
 }
 
+/** Rutas que producción sí sirve, aunque el catálogo guarde la carpeta limpia. */
+function pushDeployedImageAliases(pathname: string, push: (s: string) => void) {
+  let p = String(pathname || "");
+  try {
+    p = decodeURIComponent(p);
+  } catch {
+    /* keep */
+  }
+  const rootMatch = p.match(/^(.*\/groups\/[^/]+)\//i);
+  if (!rootMatch) return;
+  const root = rootMatch[1];
+
+  const fiveStar = p.match(
+    /\/(?:albums\/korean\/5-star\/photocards|photocards\/korean-album\/5-star)\/((?:a|b|c|digipack|preorder-digipack)\/.+)$/i,
+  );
+  if (fiveStar) push(`${root}/photocards/korean-album/5star/${fiveStar[1]}`);
+
+  if (/dear-my-muse \(1\)/i.test(p)) {
+    const cleaned = p.replace(/dear-my-muse \(1\)/gi, "dear-my-muse");
+    push(cleaned);
+    push(cleaned.replace(/\/albums\/korean\/this-&-that\/pobs\//i, "/photocards/korean-album/this-&-that/pob/"));
+  }
+
+  const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
+    [
+      /\/(?:events|photocards\/events)\/meet-&-greet\/high-five-event-pc-hi-touch\/(.+)$/i,
+      (m) => `${root}/photocards/events/japan/top/high-five-event-pc-hi-touch/${m[1]}`,
+    ],
+    [
+      /\/(?:events|photocards\/events)\/meet-&-greet\/skz2020-high-touch-venue\/(.+)$/i,
+      (m) => `${root}/photocards/events/japan/skz2020/skz2020-high-touch-venue/${m[1]}`,
+    ],
+    [
+      /\/(?:events|photocards\/events)\/pop-ups\/scars\/merch\/Photocard-set\/(.+)$/i,
+      (m) => `${root}/photocards/japanese-albums/scars/merch/Photocard-set/${m[1]}`,
+    ],
+    [
+      /\/(?:events|photocards\/events)\/tours\/stray-kids-world-tour-run-it-in\/(japan|seoul)\/(.+)$/i,
+      (m) => `${root}/photocards/events/tour/run-it/stray-kids-world-tour-run-it-in-${m[1].toLowerCase()}/${m[2]}`,
+    ],
+    [
+      /\/(?:events|photocards\/events)\/pop-ups\/this-&-that-pop-ups\/pop-up-seoul-1\/photocard\/(.+)$/i,
+      (m) => `${root}/photocards/events/pop-ups/this-&-that-pop-up/photocard/${m[1]}`,
+    ],
+    [
+      /\/(?:events|photocards\/events)\/pop-ups\/Stray-Kids-JAPAN-1st-Mini-Album-ALL-IN-OFFICIAL-GOODS\/polaroid-set\/(.+)$/i,
+      (m) => `${root}/photocards/japanese-albums/all-in/merch/polaroid-set/${m[1]}`,
+    ],
+  ];
+  for (const [pattern, to] of rules) {
+    const match = p.match(pattern);
+    if (!match) continue;
+    const alias = to(match);
+    push(alias);
+    const stem = alias.replace(/\.(png|jpe?g|webp)$/i, "");
+    if (stem !== alias) {
+      push(`${stem}.jpg`);
+      push(`${stem}.png`);
+      push(`${stem}.webp`);
+    }
+  }
+}
+
 function layoutAliases(pathname: string): string[] {
   const out: string[] = [];
   const push = (s: string) => {
@@ -474,6 +537,9 @@ function layoutAliases(pathname: string): string[] {
     push(`${eventos[1]}/photocards/events/${rest}`);
     push(`${eventos[1]}/events/${rest}`);
   }
+
+  pushDeployedImageAliases(p, push);
+  for (const extra of [...out]) pushDeployedImageAliases(extra, push);
 
   const runIt = p.match(
     /^(.*\/groups\/[^/]+)\/(?:photocards\/events|events|eventos)\/tour\/run-it\/stray-kids-world-tour-run-it-in-(seoul|japan)\/(.*)$/i,
@@ -727,10 +793,13 @@ function pathContext(url: string): string {
   const variants = pathVariants(url);
   const unit = variants.find((p) => p.includes("/pob-polaroids-unit/"));
   if (unit) return unit;
+  const sourceIsInclusion = /\/inclusions\//i.test(url);
   let best = variants[0] ?? url;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const p of variants) {
     if (/\/events\/events\//i.test(p)) continue;
+    // Una photocard no debe resolverse a inclusions/: ahí faltan archivos y la carta queda en blanco.
+    if (!sourceIsInclusion && /\/inclusions\//i.test(p)) continue;
     const score = productionLayoutScore(p);
     if (score > bestScore) {
       bestScore = score;

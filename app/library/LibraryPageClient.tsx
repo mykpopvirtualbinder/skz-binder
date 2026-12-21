@@ -26,6 +26,8 @@ import { avisarFavoritos } from "@/lib/avisos";
 import { pingAdminInbox } from "@/lib/ping-admin-inbox";
 import { withWtsKoinsMark } from "@/lib/wts-koins-mark";
 import { stockStatusRank } from "@/lib/catalog-sort";
+import { compareLibraryCatalogOrder } from "@/lib/library-catalog-order";
+import { LIBRARY_ITEMS_PER_PAGE } from "@/lib/library-visible-count";
 import { deriveAlbumRegionKey } from "@/lib/merch-album-filter-meta";
 import BindersShortcut from "../components/BindersShortcut";
 import CatalogLoadingFun from "../components/CatalogLoadingFun";
@@ -1337,7 +1339,7 @@ function LibraryItemCard({
         {item.image_url ? (
           <ImageWithExtensionFallback
             key={`lib-card-f-${item.id}`}
-            src={item.image_url}
+            src={item.source_image_url || item.image_url}
             alt=""
             loading={eagerImages ? "eager" : "lazy"}
             fetchPriority={eagerImages ? "high" : undefined}
@@ -1376,7 +1378,7 @@ function LibraryItemCard({
           <ImageWithExtensionFallback
             key={`lib-card-b-${item.id}`}
             src={item.back_image_url ?? DEFAULT_BACK_URL}
-            frontSrcForBack={item.image_url ?? undefined}
+            frontSrcForBack={item.source_image_url || item.image_url || undefined}
             fallbackSrc={DEFAULT_BACK_URL}
             alt=""
             loading={eagerImages ? "eager" : "lazy"}
@@ -2793,7 +2795,7 @@ function LibraryContent() {
           const [pageJumpInput, setPageJumpInput] = useState("1");
           // Desktop grid uses 5 columns; keep page size multiple of 5
           // so intermediate pages don't end with half-empty rows.
-          const ITEMS_PER_PAGE = 75;
+          const ITEMS_PER_PAGE = LIBRARY_ITEMS_PER_PAGE;
           const libraryShellRef = useRef<HTMLDivElement | null>(null);
           const isViewingOtherUser = false;
         // --- ESTADOS DE FILTRO Y BÚSQUEDA ---
@@ -2869,6 +2871,7 @@ function LibraryContent() {
     useOverlayDismiss(showColabModal, closeColab);
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [expectedPages, setExpectedPages] = useState<number | null>(null);
     const [catalogSort, setCatalogSort] = useState<"default" | "album" | "stock_date" | "price" | "status">("default");
     const [stockDateByItem, setStockDateByItem] = useState<Record<number, number>>({});
     const [priceScoreByItem, setPriceScoreByItem] = useState<Record<number, number>>({});
@@ -3458,6 +3461,23 @@ useEffect(() => {
     setLoadingMore(false);
   });
 }, [loadAll]);
+useEffect(() => {
+  let cancelled = false;
+  const localHost =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  fetch("/api/library-items-catalog?meta=1", { cache: localHost ? "no-store" : "default" })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((json: { photocardsPages?: number; inclusionsPages?: number } | null) => {
+      if (cancelled || !json) return;
+      const pages = catalog === "inclusions" ? json.inclusionsPages : json.photocardsPages;
+      if (typeof pages === "number" && pages > 0) setExpectedPages(pages);
+    })
+    .catch(() => {});
+  return () => {
+    cancelled = true;
+  };
+}, [catalog]);
 // Remap when catalog tab changes without re-crawling 10k rows.
 useEffect(() => {
   if (!catalogRawRef.current.length) return;
@@ -4055,12 +4075,7 @@ const filtered = useMemo(() => {
     return counts.have + counts.wtt + counts.wts + counts.on_its_way + counts.wish;
   });
   if (catalogSort === "default") {
-    const sortId = (it: ItemRow) => {
-      const id = it.catalog_sort_id ?? it.id;
-      // Local-only folder rows use negative ids until they get a catalog row.
-      return id < 0 ? 1_000_000_000 + Math.abs(id) % 1_000_000_000 : id;
-    };
-    return [...unique].sort((a, b) => sortId(a) - sortId(b));
+    return [...unique].sort((a, b) => compareLibraryCatalogOrder(a, b, albumById));
   }
   const copy = [...unique];
   copy.sort((a, b) => {
@@ -4531,7 +4546,25 @@ const commitStockForItem = useCallback(
     setBinderAskOpen(true);
   }, [bulkDraft, selectedIds, showAlert, t, userId]);
 // 👇 AÑADE ESTO (PASO 3) 👇
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const loadedPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const filtersAreDefault =
+    fStatus === "all" &&
+    fGroup === "all" &&
+    fAlbum === "all" &&
+    fCollectionKind === "all" &&
+    fVersion === "all" &&
+    fMember === "all" &&
+    fUnit === "all" &&
+    fPobKind === "all" &&
+    !fInBinder &&
+    !fMultiQty &&
+    !q.trim();
+  const pageCountPending = filtersAreDefault && loadingMore && !expectedPages;
+  const totalPages =
+    filtersAreDefault && loadingMore && expectedPages
+      ? Math.max(loadedPages, expectedPages)
+      : loadedPages;
+  const reachablePages = loadingMore ? loadedPages : totalPages;
   const paginatedItems = filtered.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
@@ -4545,10 +4578,10 @@ const commitStockForItem = useCallback(
       setPageJumpInput(String(currentPage));
       return;
     }
-    const next = Math.max(1, Math.min(totalPages, Math.trunc(n)));
+    const next = Math.max(1, Math.min(reachablePages, Math.trunc(n)));
     setCurrentPage(next);
     setPageJumpInput(String(next));
-  }, [pageJumpInput, totalPages, currentPage]);
+  }, [pageJumpInput, reachablePages, currentPage]);
   const paginationPageField = (
     fontSize: number,
     inputWidth: number,
@@ -4737,23 +4770,6 @@ const commitStockForItem = useCallback(
             <BindersShortcut />
           </div>
           {loading && <CatalogLoadingFun />}
-          {!loading && loadingMore && (
-            <div
-              role="status"
-              style={{
-                textAlign: "center",
-                padding: "10px 14px",
-                borderRadius: 12,
-                background: "var(--bg-soft)",
-                border: "1px solid var(--color-border)",
-                color: "var(--text-muted)",
-                fontSize: 13,
-                fontWeight: 600,
-              }}
-            >
-              {t("library.filters.loading_catalog")}
-            </div>
-          )}
 
           {isMobileViewport && showFiltersPanel && (
             <button
@@ -5038,7 +5054,7 @@ const commitStockForItem = useCallback(
             )}
           </div>
 
-          {totalPages > 1 && (
+          {totalPages > 1 && !pageCountPending && (
             <div
               className="catalog-pager"
               style={{
@@ -5070,16 +5086,16 @@ const commitStockForItem = useCallback(
 
               <button
                 type="button"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(reachablePages, p + 1))}
+                disabled={currentPage >= reachablePages}
                 style={{
                   padding: "8px 14px",
                   borderRadius: 10,
-                  border: currentPage === totalPages ? "1px solid var(--state-disabled-border)" : "1px solid var(--color-border)",
-                  background: currentPage === totalPages ? "var(--state-disabled-bg)" : "white",
-                  color: currentPage === totalPages ? "var(--color-border)" : "var(--color-primary)",
+                  border: currentPage >= reachablePages ? "1px solid var(--state-disabled-border)" : "1px solid var(--color-border)",
+                  background: currentPage >= reachablePages ? "var(--state-disabled-bg)" : "white",
+                  color: currentPage >= reachablePages ? "var(--color-border)" : "var(--color-primary)",
                   fontWeight: 900,
-                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  cursor: currentPage >= reachablePages ? "not-allowed" : "pointer",
                 }}
               >
                 {t("pagination.next")}
@@ -5317,7 +5333,7 @@ const commitStockForItem = useCallback(
         </div>
       </div>
 
-          {totalPages > 1 && (
+          {totalPages > 1 && !pageCountPending && (
             <div
               className="catalog-pager"
               style={{ 
@@ -5351,16 +5367,16 @@ const commitStockForItem = useCallback(
 
               <button
                 type="button"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(reachablePages, p + 1))}
+                disabled={currentPage >= reachablePages}
                 style={{
                   padding: "10px 18px",
                   borderRadius: 12,
-                  border: currentPage === totalPages ? "1px solid var(--state-disabled-border)" : "1px solid var(--color-border)",
-                  background: currentPage === totalPages ? "var(--state-disabled-bg)" : "white",
-                  color: currentPage === totalPages ? "var(--color-border)" : "var(--color-primary)",
+                  border: currentPage >= reachablePages ? "1px solid var(--state-disabled-border)" : "1px solid var(--color-border)",
+                  background: currentPage >= reachablePages ? "var(--state-disabled-bg)" : "white",
+                  color: currentPage >= reachablePages ? "var(--color-border)" : "var(--color-primary)",
                   fontWeight: 900,
-                  cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                  cursor: currentPage >= reachablePages ? "not-allowed" : "pointer",
                   boxShadow: currentPage === totalPages ? "none" : "0 4px 12px color-mix(in srgb, var(--color-primary) 15%, transparent)",
                   transition: "all 0.2s ease"
                 }}
