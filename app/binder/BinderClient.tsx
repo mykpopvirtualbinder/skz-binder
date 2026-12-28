@@ -6576,6 +6576,23 @@ const LayoutMiniPreview = ({
   ? { maxW: 110, maxH: 76, padding: 4 }
   : { maxW: 70, maxH: 100, padding: 1 };
 
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [hostSize, setHostSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (size !== "modal") return;
+    const el = hostRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setHostSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [size, layoutKey, refreshTick]);
+
   const { slotW, slotH, gap: previewGap, rowGap: previewRowGap } = getSlotDimsForLayout(def);
   const baseRows = Math.ceil(baseCount / cols);
   const rowW = cols * slotW + (cols - 1) * previewGap;
@@ -6583,7 +6600,9 @@ const LayoutMiniPreview = ({
   const naturalH = baseRows * slotH + (baseRows - 1) * previewRowGap + (extras > 0 ? previewRowGap + slotH : 0);
   const boxW = naturalW + preset.padding * 2;
   const boxH = naturalH + preset.padding * 2;
-  const scale = Math.min(preset.maxW / boxW, preset.maxH / boxH, 1);
+  const fitW = size === "modal" && hostSize.w > 0 ? hostSize.w : preset.maxW;
+  const fitH = size === "modal" && hostSize.h > 0 ? hostSize.h : preset.maxH;
+  const scale = Math.min(fitW / boxW, fitH / boxH, 1);
   const scaledW = Math.max(1, boxW * scale);
   const scaledH = Math.max(1, boxH * scale);
   const baseSlotsArr = Array.from({ length: baseCount }, (_, i) => i + 1);
@@ -6700,6 +6719,7 @@ const Cell = ({ isExtra, meta }: { isExtra?: boolean; meta?: any }) => {
 
   return ( 
     <div 
+      ref={hostRef}
       style={{ 
         width: size === "modal" ? "100%" : preset.maxW, 
         height: size === "modal" ? "100%" : preset.maxH, 
@@ -6710,7 +6730,7 @@ const Cell = ({ isExtra, meta }: { isExtra?: boolean; meta?: any }) => {
       }} 
       aria-hidden="true"
       key={refreshTick} // 👈 PEGA ESTO AQUÍ: Es la "llave" que fuerza la actualización simultánea
-    > 
+    >
       <div style={{ width: scaledW, height: scaledH, position: "relative", flex: "0 0 auto" }}>
       <div style={{ width: boxW, height: boxH, transform: `scale(${scale})`, transformOrigin: "top left", padding: preset.padding, boxSizing: "border-box" }}> 
         <div style={{ display: "flex", flexDirection: "column", gap: previewRowGap }}>
@@ -6800,12 +6820,14 @@ const baseCount = total - ex;
         ? "var(--state-info-bg)"
         : "var(--binder-thumb-idle-bg)", 
       cursor: "pointer", 
-      padding: size === "carousel" ? 4 : 6, 
+      padding: size === "carousel" ? 4 : size === "modal" ? "6px 6px 8px" : 6, 
       width: size === "carousel" ? 80 : "100%",
       height: size === "carousel" ? 114 : "100%",
       boxSizing: "border-box",
       overflow: "hidden",
-      position: "relative", 
+      position: "relative",
+      display: size === "modal" ? "flex" : undefined,
+      flexDirection: size === "modal" ? "column" : undefined,
       transition: "all 140ms ease", 
       boxShadow: active
         ? "0 0 18px var(--binder-thumb-active-glow)"
@@ -6823,6 +6845,30 @@ const baseCount = total - ex;
     className={`pageThumb pageThumb--${size}${revealChrome ? " pageThumb--chrome" : ""}`} 
     data-refresh-tick={refreshTick} 
   >
+{size === "modal" ? (
+  <div className="pageThumbModalHead">
+    {showPageNumber && typeof pageNumber === "number" ? (
+      <div className="pageNumBadge" aria-hidden="true">
+        {pageNumber}
+      </div>
+    ) : <span />}
+    {onDeletePage ? (
+      <button
+        type="button"
+        className="pageDeleteBtn iconDangerHover"
+        title={t('binders.actions.delete')}
+        aria-label={t('binders.actions.delete')}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDeletePage(pageId);
+        }}
+      >
+        ✕
+      </button>
+    ) : null}
+  </div>
+) : (
+  <>
 {showPageNumber && typeof pageNumber === "number" ? (
   <div className="pageNumBadge" aria-hidden="true">
     {pageNumber}
@@ -6848,10 +6894,18 @@ const baseCount = total - ex;
     ✕
   </button>
 ) : null}
+  </>
+)}
 
 <div
   className="pageThumbPreview"
-  style={{ overflow: "hidden", width: "100%", height: size === "modal" ? "100%" : undefined }}
+  style={{
+    overflow: "hidden",
+    width: "100%",
+    flex: size === "modal" ? "1 1 auto" : undefined,
+    minHeight: size === "modal" ? 0 : undefined,
+    height: size === "modal" ? 0 : undefined,
+  }}
 >
 
 <LayoutMiniPreview 
@@ -8525,23 +8579,23 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
         <div 
           style={{ 
             flexShrink: 0,
-            display: "flex", 
-            alignItems: "center", 
-            justifyContent: "space-between", 
-            padding: isMobile ? "10px 14px" : "12px 18px", 
+            display: "flex",
+            flexDirection: "column",
+            gap: isMobile ? 8 : 10,
+            padding: isMobile ? "10px 12px" : "12px 18px", 
             borderBottom: "1px solid var(--color-border)", 
             background: "var(--bg-soft)",
             position: "relative",
             zIndex: 5,
           }} 
         > 
-          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 14, minWidth: 0 }}> 
-            <img 
-              src="/branding/logo.png" 
-              alt={t('header.logo_alt')} 
-              style={{ height: isMobile ? 32 : 42, width: "auto", objectFit: "contain", flex: "0 0 auto" }} 
-            /> 
-            <div style={{ display: "flex", flexDirection: "column", gap: 0, minWidth: 0 }}> 
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 8 : 12, minWidth: 0 }}> 
+              <img 
+                src="/branding/logo.png" 
+                alt={t('header.logo_alt')} 
+                style={{ height: isMobile ? 28 : 42, width: "auto", objectFit: "contain", flex: "0 0 auto" }} 
+              /> 
               <div 
                 style={{ 
                   fontWeight: 900, 
@@ -8549,52 +8603,67 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
                   fontSize: isMobile ? 16 : 18,
                   display: "flex", 
                   gap: 8, 
-                  alignItems: "center"
+                  alignItems: "center",
+                  minWidth: 0,
                 }} 
               > 
-             <span style={{ fontSize: isMobile ? 15 : 18 }}>{t('binders.modals.all_pages_title')}</span>
+                <span style={{ fontSize: isMobile ? 16 : 18, lineHeight: 1.15 }}>{t('binders.modals.all_pages_title')}</span>
                 {pageReorderBusy && ( 
                   <span style={{ fontSize: 10, color: "var(--color-primary)", opacity: 0.8 }}> 
                     {t('common.saving')} 
                   </span> 
                 )} 
               </div> 
-             {/* Texto "arrastra para reordenar" forzado a una sola línea */}
-              <div 
+            </div>
+            <button 
+              type="button" 
+              data-tour="binder-carousel-close"
+              data-kbd="cancel"
+              onClick={closePagesModal} 
+              title={t('common.close')}
+              aria-label={t('common.close')}
+              className="iconDangerHover modalCloseBtn" 
+              style={{ width: 32, height: 32, flex: "0 0 auto", borderRadius: 10, border: "1px solid var(--state-disabled-border)", background: "var(--bg-card)", cursor: "pointer", fontWeight: 900 }}
+            >
+              ✕
+            </button>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <div 
+              style={{ 
+                fontSize: 11, 
+                color: "var(--color-primary)", 
+                fontWeight: 800, 
+                display: "flex", 
+                alignItems: "center", 
+                gap: 6,
+                minWidth: 0,
+              }} 
+            > 
+              <span 
                 style={{ 
-                  fontSize: 11, 
+                  fontSize: 9, 
+                  padding: "1px 6px", 
+                  borderRadius: 999, 
+                  border: "1px solid var(--color-primary)", 
+                  background: "var(--surface-frost)", 
                   color: "var(--color-primary)", 
-                  fontWeight: 800, 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: 6,
-                  whiteSpace: "nowrap" // 👈 Esto evita que salte de línea
+                  fontWeight: 900,
+                  flex: "0 0 auto",
                 }} 
               > 
-                <span 
-                  style={{ 
-                    fontSize: 9, 
-                    padding: "1px 6px", 
-                    borderRadius: 999, 
-                    border: "1px solid var(--color-primary)", 
-                    background: "var(--surface-frost)", 
-                    color: "var(--color-primary)", 
-                    fontWeight: 900, 
-                  }} 
-                > 
-                  {t('binders.tip')} 
-                </span> 
-                <span data-tour="binder-reorder" style={{ whiteSpace: "nowrap" }}>{t('binders.drag_to_reorder')}</span> 
-              </div>
-            </div> 
-          </div> 
+                {t('binders.tip')} 
+              </span> 
+              <span data-tour="binder-reorder">{t('binders.drag_to_reorder')}</span> 
+            </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-    
-   {/* BOTONERA DE BORRADO MÚLTIPLE EN CARRUSEL */}
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
         {deleteMode ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "10px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
             <button 
+              type="button"
+              data-kbd="cancel"
               onClick={() => { setDeleteMode(false); setSelectedForDeletion([]); }}
               style={{ padding: "6px 12px", borderRadius: 10, border: "1px solid var(--color-border)", background: "var(--bg-card)", color: "var(--color-primary)", fontWeight: 800, fontSize: 12, cursor: "pointer" }}
             >{t('common.cancel')}</button>
@@ -8608,13 +8677,15 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
               style={{ padding: "6px 12px", borderRadius: 10, border: "1px solid var(--color-primary)", background: "var(--bg-card)", color: "var(--color-primary)", fontWeight: 800, fontSize: 12, cursor: "pointer", whiteSpace: "nowrap" }}
             >{t('binders.actions.select_all')}</button>
             <button 
+              type="button"
               onClick={deleteMultiplePages}
               disabled={selectedForDeletion.length === 0}
               style={{ padding: "6px 12px", borderRadius: 10, border: "none", background: selectedForDeletion.length > 0 ? "var(--color-primary)" : "var(--color-border)", color: "var(--bg-card)", fontWeight: 800, fontSize: 12, cursor: selectedForDeletion.length > 0 ? "pointer" : "not-allowed" }}
             >{t('binders.actions.delete')} ({selectedForDeletion.length})</button>
           </div>
         ) : (
-          <div style={{ position: "relative", marginLeft: 10 }}>
+          <>
+          <div style={{ position: "relative" }}>
             <button
               type="button"
               onClick={() => setPageSelectMenuOpen((open) => !open)}
@@ -8675,10 +8746,6 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
               </>
             )}
           </div>
-        )}
-
-    {/* Los botones que ya tenías */}
-    {!deleteMode && (
       <button 
         type="button" 
         onClick={() => { void doPagesModalUndo(); }} 
@@ -8687,18 +8754,10 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
       >
         <Undo2 size={16} strokeWidth={2.5} />
       </button>
-    )}
-    <button 
-      type="button" 
-      data-tour="binder-carousel-close"
-      onClick={closePagesModal} 
-      title={t('common.close')}
-      className="iconDangerHover modalCloseBtn" 
-      style={{ width: 32, height: 32, borderRadius: 10, border: "1px solid var(--state-disabled-border)", background: "var(--bg-card)", cursor: "pointer", fontWeight: 900 }}
-    >
-      ✕
-    </button>
-  </div>
+          </>
+        )}
+            </div>
+          </div>
         </div> 
 
       {/* CUERPO CON SCROLL INDEPENDIENTE */}
@@ -8800,7 +8859,7 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
         position: 'relative',
         width: '100%',
         maxWidth: isMobile ? '100%' : '280px',
-        aspectRatio: isMobile ? '3 / 4.4' : '3 / 4.2',
+        aspectRatio: isMobile ? '3 / 4.7' : '3 / 4.2',
         margin: '0 auto',
         borderRadius: 12,
         cursor: 'pointer',
@@ -13652,6 +13711,49 @@ return (
     opacity:1;
     transform:translateY(0);
   }
+}
+.pageThumb--modal .pageThumbModalHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 28px;
+  margin: 0 0 4px;
+}
+.pageThumb--modal .pageThumbModalHead .pageNumBadge {
+  position: static !important;
+  left: auto !important;
+  bottom: auto !important;
+  opacity: 1 !important;
+  transform: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  font-size: 15px !important;
+  font-weight: 900;
+  color: var(--color-primary);
+  line-height: 1;
+}
+.pageThumb--modal .pageThumbModalHead .pageDeleteBtn {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  width: 26px !important;
+  height: 26px !important;
+  font-size: 13px !important;
+}
+.pageThumb--modal .pageThumbPreview {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
 }
 
 @keyframes shiftSlideRight {
