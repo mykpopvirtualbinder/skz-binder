@@ -338,7 +338,9 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    loadGlobalData();
+    loadGlobalData().catch(() => {
+      /* A stolen or aborted auth lock must not break the page. */
+    });
   }, [tick]);
 
   useEffect(() => {
@@ -496,6 +498,8 @@ export function GlobalProvider({ children }: { children: React.ReactNode }) {
     </GlobalContext.Provider>
   );
 }
+
+export const useOptionalGlobal = () => useContext(GlobalContext);
 
 export const useGlobal = () => {
   const ctx = useContext(GlobalContext);

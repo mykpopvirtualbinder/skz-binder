@@ -2,6 +2,1597 @@
   "albums": [
     {
       "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "all-in",
+      "album_title": "All IN",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "regular",
+        "c",
+        "b",
+        "a"
+      ],
+      "pobVersions": [
+        "tower-records-flyer",
+        "tower-records",
+        "tower-record-lucky-draw",
+        "japan-fan-club-online-lottery",
+        "hmv"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "circus",
+      "album_title": "Circus",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "fan-club-unit",
+        "fan-club",
+        "c",
+        "b",
+        "a"
+      ],
+      "pobVersions": [
+        "tsunaya-postcard",
+        "tower-records",
+        "sony-music-japan-a5-folder",
+        "neowing-poster",
+        "hmv-bookmark"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "hollow",
+      "album_title": "Hollow",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": false,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "fan-club",
+        "regular"
+      ],
+      "photocardsVersions": [],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "scars",
+      "album_title": "Scars",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "regular",
+        "fan-club-benefit",
+        "fan-club",
+        "c",
+        "b",
+        "a",
+        "album"
+      ],
+      "pobVersions": [
+        "tower-records-clear-card",
+        "tower-record-lucky-draw-polaroid",
+        "streaming-event",
+        "sony-music-clear-photo-frame",
+        "fan-club-benefit"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "skz2020",
+      "album_title": "Skz2020",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "photocards",
+        "pop-ups"
+      ],
+      "pobVersions": [
+        "skz2020-pc-calendar"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "social-path",
+      "album_title": "Social Path",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": false,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "digipack",
+        "regular"
+      ],
+      "photocardsVersions": [],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "the-sound",
+      "album_title": "The Sound",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": false,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "fan-club",
+        "regular"
+      ],
+      "photocardsVersions": [],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "top",
+      "album_title": "Top",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "photocards",
+        "pop-ups",
+        "high-five-event-hi-touch-event"
+      ],
+      "pobVersions": [
+        "tower-records-flyer",
+        "tower-records",
+        "sony-music-shop-japan"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "5-star",
+      "album_title": "5 Star",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "digipack",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "preorder-digipack",
+        "digipack",
+        "c",
+        "b",
+        "a"
+      ],
+      "pobVersions": [
+        "yes24",
+        "withmuu",
+        "withfans-offline-fs",
+        "withfans-offline",
+        "withfans-fansign-2",
+        "withfans-fansign-1",
+        "withfans-6",
+        "withfans-5",
+        "withfans-4",
+        "withfans-3",
+        "withfans-2",
+        "withfans-1",
+        "tower-records",
+        "target",
+        "starriver-r3",
+        "starriver-r2",
+        "starriver-r1",
+        "starriver-fs-2",
+        "starriver-fs-1",
+        "soundwave-ld-r4-3",
+        "soundwave-ld-r4-2",
+        "soundwave-ld-r4-1",
+        "soundwave-ld-r3-3",
+        "soundwave-ld-r3-2",
+        "soundwave-ld-r3-1",
+        "soundwave",
+        "sony-music-polaroid",
+        "sony-music-digipack",
+        "pop-up-event-1",
+        "namil-music",
+        "mymusictaste-event",
+        "mymusictaste",
+        "music-plant",
+        "music-korea",
+        "makestar",
+        "lotte-duty-free",
+        "ktown4u",
+        "kmstation-ld",
+        "kmstation-fs-polaroid",
+        "kmstation-fs",
+        "kmstation",
+        "jyp-shop",
+        "hmv",
+        "everline",
+        "bdm",
+        "barnes-&-noble",
+        "bandina",
+        "apple-music"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "ate",
+      "album_title": "Ate",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "accordion",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit-chk-chk-ver",
+        "unit-boom-ver",
+        "nemo-set-b-ver",
+        "nemo-set-a-ver",
+        "nemo-b-ver",
+        "nemo-a-ver",
+        "letter-ver",
+        "chk-chk-ver",
+        "boom-ver",
+        "ate-ver",
+        "acordeon-ver",
+        "acordeon-pob-ver"
+      ],
+      "pobVersions": [
+        "pobs"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "christmas-evel",
+      "album_title": "Christmas Evel",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "nice",
+        "naughty",
+        "limited",
+        "holo"
+      ],
+      "pobVersions": [
+        "yes24",
+        "withdrama",
+        "tower-records-postcard",
+        "synnara",
+        "subk-shop-vc",
+        "subk-shop",
+        "soundwave-ld",
+        "soundwave",
+        "sony-postcard",
+        "music-plant",
+        "interpark",
+        "hottracks",
+        "aladin"
+      ],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "cle-1-miroh",
+      "album_title": "Cle 1 Miroh",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "red-board",
+        "purple-board",
+        "miroh",
+        "logo",
+        "limited",
+        "black-board"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "cle-2-yellow-wood",
+      "album_title": "Cle 2 Yellow Wood",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "yellow-border",
+        "outside",
+        "limited",
+        "inside",
+        "concept",
+        "black-border"
+      ],
+      "pobVersions": [
+        "mmt"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "cle-levanter",
+      "album_title": "Cle Levanter",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "selfie",
+        "name",
+        "limited",
+        "levanter-tittle",
+        "grey-border",
+        "blue-border"
+      ],
+      "pobVersions": [
+        "soundwave"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "do-it",
+      "album_title": "DO IT",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "accordion",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit-ver",
+        "unit-pob-ver",
+        "plataform-ver",
+        "plataform-set",
+        "plataform-pob-ver",
+        "lenticular-rosa",
+        "lenticular-negra",
+        "it-ver",
+        "do-ver",
+        "acordeon-ver",
+        "acordeon-pob-ver"
+      ],
+      "pobVersions": [
+        "pobs"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "go-live",
+      "album_title": "GO Live",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "on-track-uniform",
+        "limited",
+        "double-sided-orange",
+        "double-sided-on-track",
+        "b",
+        "a"
+      ],
+      "pobVersions": [
+        "with-fans-fs",
+        "with-fans",
+        "tower-records",
+        "subk-shop",
+        "soundwave",
+        "polaroid"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "hop",
+      "album_title": "Hop",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "accordion",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit-skzhop",
+        "unit-hiptape",
+        "trading-skzhop",
+        "trading-hiptape",
+        "pob-acordeon",
+        "nemo-ver",
+        "nemo-set",
+        "hiptape-limited-ver",
+        "acordeon-ver",
+        "acordeon-monochrome",
+        "Double-sided-ver"
+      ],
+      "pobVersions": [
+        "pobs"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "i-am-not",
+      "album_title": "I AM Not",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit",
+        "selfie",
+        "baby"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "i-am-who",
+      "album_title": "I AM Who",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "yellow-border",
+        "white-border",
+        "drawing",
+        "concept",
+        "black-border"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "i-am-you",
+      "album_title": "I AM You",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit",
+        "polaroid",
+        "pob",
+        "pink-border",
+        "name",
+        "handwriting"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "in-life",
+      "album_title": "IN Life",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit",
+        "double-sided-jacket",
+        "double-sided-hanbok",
+        "concept"
+      ],
+      "pobVersions": [
+        "withfans-fs-3",
+        "withfans-fs-1-2",
+        "withdrama-standard",
+        "withdrama-limited",
+        "subk-shop-fs",
+        "subk-shop",
+        "soundwave-gacha",
+        "soundwave",
+        "mmt",
+        "mecina",
+        "apple-music"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "karma",
+      "album_title": "Karma",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "accordion",
+        "regular",
+        "skzoo",
+        "vinyl"
+      ],
+      "photocardsVersions": [
+        "skzoo-ver",
+        "skzoo-set",
+        "skzoo-pob",
+        "karma-ver",
+        "karma-unit-ver",
+        "karma-set",
+        "hooray-double",
+        "compact-ver",
+        "ceremony-double",
+        "accordion-ver",
+        "accordion-pob-ver"
+      ],
+      "pobVersions": [
+        "pobs"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "maxident",
+      "album_title": "Maxident",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "paper-case",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "t-crush",
+        "preorder-polaroid",
+        "preorder-paper-case",
+        "paper-case",
+        "heart",
+        "go"
+      ],
+      "pobVersions": [
+        "yes24",
+        "wtihmuu",
+        "withfans-polaroid",
+        "withfans",
+        "tower-records",
+        "target",
+        "starriver-vc-2",
+        "starriver-vc-1",
+        "starriver",
+        "soundwave-offline-ld-2",
+        "soundwave-offline-ld-1",
+        "soundwave-offline",
+        "soundwave-ld-r2-2",
+        "soundwave-ld-r2-1",
+        "soundwave-ld-r1-2",
+        "soundwave-ld-r1-1",
+        "soundwave",
+        "sony-2",
+        "sony-1",
+        "shopee",
+        "namil",
+        "music-plant",
+        "music-korea",
+        "mmt-vc",
+        "makestar",
+        "lotte-duty-free",
+        "ktown4u",
+        "kmstation-polaroid",
+        "kmstation",
+        "jypshop",
+        "bdm",
+        "barnes-&-noble",
+        "apple-music",
+        "aladin"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "mixtape",
+      "album_title": "Mixtape",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "selfie",
+        "name",
+        "limited"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "noeasy",
+      "album_title": "Noeasy",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "jewel-case",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "limited",
+        "jewel-case-frame-preorder",
+        "jewel-case",
+        "frame-preorder",
+        "double-sided",
+        "d",
+        "c",
+        "b",
+        "a"
+      ],
+      "pobVersions": [
+        "withfans-fs-3",
+        "withfans-fs-2",
+        "withfans-fs-1",
+        "withdrama",
+        "tower-records-1",
+        "tower-record-2",
+        "subk-shop-fs",
+        "subk-shop",
+        "soundwave-ld-2-wolfgang-ver",
+        "soundwave-ld-2-unit-ver",
+        "soundwave-ld-1-the-view-ver",
+        "soundwave-ld-1-domino-ver",
+        "soundwave",
+        "shopee",
+        "postcards",
+        "postcards/yes24",
+        "yes24",
+        "postcards/synnara",
+        "synnara",
+        "postcards/soundwave-ld-photo-film",
+        "soundwave-ld-photo-film",
+        "postcards/kyobo-hottracks",
+        "kyobo-hottracks",
+        "postcards/interpark",
+        "interpark",
+        "mmt-fs",
+        "mecina-2",
+        "mecina",
+        "makestar",
+        "apple-music",
+        "aladin"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "oddinary",
+      "album_title": "Oddinary",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "jewel-case",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "unit",
+        "unit/red",
+        "red",
+        "unit/blue",
+        "blue",
+        "unit/black",
+        "black",
+        "scanning",
+        "mask-off",
+        "jewel-case",
+        "id",
+        "frankenstein"
+      ],
+      "pobVersions": [
+        "yes24-postcard",
+        "withfans-vc-2",
+        "withfans-vc-1",
+        "withdrama",
+        "tower-records",
+        "target",
+        "synnara",
+        "subk-vc",
+        "soundwave-ld-r2-2",
+        "soundwave-ld-r2-1",
+        "soundwave-ld-r1-2",
+        "soundwave-ld-r1-1",
+        "soundwave-ld-polaroid",
+        "soundwave-draw-event",
+        "soundwave",
+        "shopee-vc",
+        "music-plant",
+        "mmt",
+        "makestar",
+        "ktown4u",
+        "interpark",
+        "hottracks",
+        "apple-music",
+        "aladin"
+      ],
+      "inclusionVersions": [
+        "mini-poster"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "rock-star",
+      "album_title": "Rock Star",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "postcard",
+        "regular"
+      ],
+      "photocardsVersions": [
+        "headliner",
+        "accordion-pob",
+        "accordion",
+        "Unit",
+        "Nemo",
+        "Film-photocard-set-pob",
+        "Double-sided",
+        "Concept"
+      ],
+      "pobVersions": [
+        "yes24",
+        "withmuu",
+        "withfans-vc-2",
+        "withfans-vc-1",
+        "withfans-r2",
+        "withfans",
+        "whofans-vc",
+        "tower-records",
+        "target",
+        "starriver-vc",
+        "starriver-online-ld",
+        "starriver",
+        "soundwave-r5-ld-message",
+        "soundwave-r5-ld-2",
+        "soundwave-r5-ld-1",
+        "soundwave-r4-ld-pola",
+        "soundwave-r4-ld-2",
+        "soundwave-r4-ld-1",
+        "soundwave-r3-ld-pola",
+        "soundwave-r3-ld-2",
+        "soundwave-r3-ld-1",
+        "soundwave-r2-ld-2",
+        "soundwave-r2-ld-1",
+        "soundwave-r1-ld-2",
+        "soundwave-r1-ld-1",
+        "soundwave",
+        "sony",
+        "musicplant",
+        "music-korea",
+        "mmt-vc",
+        "mmt",
+        "makestar",
+        "lotte",
+        "ktown4u",
+        "kmstation-vc-pola",
+        "kmstation-vc-3",
+        "kmstation-vc-2",
+        "kmstation-fs-pola",
+        "kmstation-fs",
+        "kmstation",
+        "kakaotalk",
+        "jyp-shop-nemo-ver",
+        "jyp-shop",
+        "i-five-loft",
+        "hmv-ld-r2-pola",
+        "hmv-ld-r1",
+        "hmv",
+        "everline",
+        "bdm",
+        "apple-music",
+        "aladin"
+      ],
+      "inclusionVersions": [
+        "inclusions"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "this-&-that",
+      "album_title": "This & That",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": true,
+      "hasInclusions": true,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "truck-ver-unit",
+        "truck-ver",
+        "this-ver-unit",
+        "this-ver",
+        "that-ver-unit",
+        "that-ver",
+        "lp-ver",
+        "fans-album-platform-set",
+        "fans-album-platform-lenticular",
+        "fans-album-platform",
+        "&-ver-pob",
+        "&-ver"
+      ],
+      "pobVersions": [
+        "yes24",
+        "withmuu",
+        "walmart",
+        "tower-records-ld",
+        "tower-records",
+        "target",
+        "starriver-1",
+        "soundwave-ld-w2-2",
+        "soundwave-ld-w2-1",
+        "soundwave-ld-w1-2",
+        "soundwave-ld-w1-1",
+        "soundwave-1",
+        "sony-music-japan",
+        "music-plant",
+        "music-korea",
+        "makestar-ld-4",
+        "makestar-1",
+        "kpop-nara",
+        "jyp-japan",
+        "hmv-z",
+        "hmv-b-ld",
+        "hmv-b",
+        "hmv-a-LD",
+        "hmv-a",
+        "fans-regular",
+        "fans-album-ver-1",
+        "fans-after-party",
+        "dear-my-muse (1)",
+        "dear-my-muse",
+        "bdm",
+        "barnes-&-noble",
+        "apple-music",
+        "aladin"
+      ],
+      "inclusionVersions": [
+        "truck-ver",
+        "truck-ver/2-cut-photo",
+        "2-cut-photo",
+        "this-ver",
+        "this-ver/unit-postcard",
+        "unit-postcard",
+        "this-ver/mini-postcard-set",
+        "mini-postcard-set",
+        "this-ver/magnetic-sticker",
+        "magnetic-sticker",
+        "this-ver/id-card",
+        "id-card",
+        "that-ver",
+        "that-ver/unit-postcard",
+        "that-ver/mini-postcard-set",
+        "that-ver/magnetic-sticker",
+        "that-ver/id-card",
+        "&-ver",
+        "&-ver/id-photo",
+        "id-photo"
+      ]
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "taiwan",
+      "album_slug": "i-am-not",
+      "album_title": "I AM Not",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": false,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "taiwan",
+      "album_slug": "i-am-you",
+      "album_title": "I AM You",
+      "source": "albums",
+      "hasPortadas": true,
+      "hasPhotocards": false,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "fan-meetings",
+      "album_title": "Fan Meetings",
+      "source": "events",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "fan-meetings"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "meet-&-greet",
+      "album_title": "Meet & Greet",
+      "source": "events",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "skz2020-high-touch-venue",
+        "high-five-event-pc-hi-touch"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-5-star-pop-up",
+      "album_title": "5 Star Pop UP",
+      "source": "pop-ups",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "soundwave-ld-r2-pola",
+        "soundwave-ld-r2-2",
+        "soundwave-ld-r2-1",
+        "soundwave-ld-r1-pola",
+        "soundwave-ld-r1-2",
+        "soundwave-ld-r1-1",
+        "exhibition",
+        "lucky-card"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-Stray-Kids-JAPAN-1st-Mini-Album-ALL-IN-OFFICIAL-GOODS",
+      "album_title": "Stray Kids Japan 1st Mini Album All IN Official Goods",
+      "source": "pop-ups",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "playing-cards",
+        "polaroid-set"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-all-in",
+      "album_title": "All IN",
+      "source": "pop-ups",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "pcs a retocar",
+        "polaroid-set"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-scars",
+      "album_title": "Scars",
+      "source": "pop-ups",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "merch",
+        "merch/trading-cards",
+        "trading-cards",
+        "merch/furyu-prize",
+        "furyu-prize",
+        "merch/Photocard-set",
+        "Photocard-set"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "scars--merch--Photocard-set",
+      "album_title": "Scars — Photocard Set",
+      "source": "merch",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "Photocard-set"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "scars--merch--trading-cards",
+      "album_title": "Scars — Trading Cards",
+      "source": "merch",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "trading-cards"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-skzoo-everywhere-all-around-the-world-pop-ups",
+      "album_title": "Skzoo Everywhere All Around The World Pop Ups",
+      "source": "pop-ups",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "seoul",
+        "seoul/skzoo-strap--plush-ver",
+        "skzoo-strap--plush-ver",
+        "seoul/skzoo-shoulder-bag",
+        "skzoo-shoulder-bag",
+        "seoul/skzoo-secret-keyring-toy-ver",
+        "skzoo-secret-keyring-toy-ver",
+        "seoul/skzoo-reel-face-set",
+        "skzoo-reel-face-set",
+        "seoul/skzoo-plush-standing-ver",
+        "skzoo-plush-standing-ver",
+        "seoul/skzoo-plush-original",
+        "skzoo-plush-original",
+        "seoul/skzoo-plush-mini-ver",
+        "skzoo-plush-mini-ver",
+        "seoul/skzoo-plush-hug-me",
+        "skzoo-plush-hug-me",
+        "seoul/skzoo-light-stick-cover-ver-2",
+        "skzoo-light-stick-cover-ver-2",
+        "seoul/skzoo-keyring-seoul-ver",
+        "skzoo-keyring-seoul-ver",
+        "seoul/skzoo-acrylic-gel-pen",
+        "skzoo-acrylic-gel-pen",
+        "seoul/skzo-plush-collect-book",
+        "skzo-plush-collect-book",
+        "seoul/photocards",
+        "photocards",
+        "seoul/photocards/online-seoul",
+        "online-seoul",
+        "seoul/photocards/offline-seoul",
+        "offline-seoul",
+        "seoul/evil-skzoo-acrylic-keyring",
+        "evil-skzoo-acrylic-keyring",
+        "north-america",
+        "north-america/skzoo-tote-bag",
+        "skzoo-tote-bag",
+        "north-america/skzoo-strap--plush-ver copia",
+        "skzoo-strap--plush-ver copia",
+        "north-america/skzoo-shoulder-bag copia",
+        "skzoo-shoulder-bag copia",
+        "north-america/skzoo-secret-keyring-toy-ver copia",
+        "skzoo-secret-keyring-toy-ver copia",
+        "north-america/skzoo-reel-face-set copia",
+        "skzoo-reel-face-set copia",
+        "north-america/skzoo-luggage-tags",
+        "skzoo-luggage-tags",
+        "north-america/skzoo-hamburger-keyring-north-america-ver",
+        "skzoo-hamburger-keyring-north-america-ver",
+        "north-america/skzo-plush-collect-book copia",
+        "skzo-plush-collect-book copia",
+        "north-america/photocards",
+        "north-america/photocards/online",
+        "online",
+        "north-america/photocards/offline",
+        "offline",
+        "north-america/evil-skzoo-acrylic-keyring copia",
+        "evil-skzoo-acrylic-keyring copia",
+        "latam",
+        "latam/skzoo-strap--plush-ver copia",
+        "latam/skzoo-shoulder-bag copia",
+        "latam/skzoo-secret-keyring-toy-ver copia",
+        "latam/skzoo-reel-face-set copia",
+        "latam/skzoo-keyring-latam-ver",
+        "skzoo-keyring-latam-ver",
+        "latam/skzoo-acrylic-magnet-holder",
+        "skzoo-acrylic-magnet-holder",
+        "latam/skzoo-acrylic-gel-pen-latam-ver",
+        "skzoo-acrylic-gel-pen-latam-ver",
+        "latam/skzo-plush-collect-book copia",
+        "latam/photocards",
+        "latam/photocards/offline",
+        "latam/evil-skzoo-acrylic-keyring copia"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "pop-ups-this-&-that-pop-ups",
+      "album_title": "This & That Pop Ups",
+      "source": "pop-ups",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "pop-up-seoul-1",
+        "pop-up-seoul-1/photocard",
+        "photocard",
+        "pop-up-seoul-1/photocard/skzoo-acrylic-container-box",
+        "skzoo-acrylic-container-box",
+        "pop-up-seoul-1/photocard/T-shirt",
+        "T-shirt",
+        "pop-up-seoul-1/photocard/Mesh-long-sleeve",
+        "Mesh-long-sleeve",
+        "pop-up-japan-1",
+        "pop-up-japan-1/trading-card-case",
+        "trading-card-case",
+        "pop-up-japan-1/trading-card",
+        "trading-card",
+        "pop-up-japan-1/towel-holder",
+        "towel-holder",
+        "pop-up-japan-1/skoo-scrunchie",
+        "skoo-scrunchie",
+        "pop-up-japan-1/shoulder-pouch",
+        "shoulder-pouch",
+        "pop-up-japan-1/profile-card",
+        "profile-card",
+        "pop-up-japan-1/photo-face-towel",
+        "photo-face-towel",
+        "pop-up-japan-1/multi-strap",
+        "multi-strap",
+        "pop-up-japan-1/multi-pouch",
+        "multi-pouch",
+        "pop-up-japan-1/muffler-towel",
+        "muffler-towel",
+        "pop-up-japan-1/member-t-shirt",
+        "member-t-shirt",
+        "pop-up-japan-1/key-holder",
+        "key-holder",
+        "pop-up-japan-1/image-picket-case",
+        "image-picket-case",
+        "pop-up-japan-1/image-picket",
+        "image-picket",
+        "pop-up-japan-1/face-key-ring",
+        "face-key-ring",
+        "pop-up-japan-1/earrings",
+        "earrings",
+        "pop-up-japan-1/carabiner-pouch",
+        "carabiner-pouch",
+        "pop-up-japan-1/badges",
+        "badges",
+        "pop-up-japan-1/acrylic-stand",
+        "acrylic-stand",
+        "pop-up-japan-1/3-piece-badge-designed-by-skz",
+        "3-piece-badge-designed-by-skz"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "tours-stray-kids-world-tour-run-it-in",
+      "album_title": "Stray Kids World Tour Run IT IN",
+      "source": "tours",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "seoul",
+        "seoul/trading-card-b",
+        "trading-card-b",
+        "seoul/trading-card-a",
+        "trading-card-a",
+        "seoul/skzoo-secret-wind-up-plush-ver",
+        "skzoo-secret-wind-up-plush-ver",
+        "seoul/skzoo-secret-plush-micro-ver",
+        "skzoo-secret-plush-micro-ver",
+        "seoul/skzoo-secret-clicker-keyring-ver",
+        "skzoo-secret-clicker-keyring-ver",
+        "seoul/skzoo-plush-mini-picket-keyring-ver",
+        "skzoo-plush-mini-picket-keyring-ver",
+        "seoul/skzoo-plush-in-tasy-outfit-ver",
+        "skzoo-plush-in-tasy-outfit-ver",
+        "seoul/skzoo-plush-door-bell-keyring-ver",
+        "skzoo-plush-door-bell-keyring-ver",
+        "seoul/skzoo-plush-dancing-ver-",
+        "skzoo-plush-dancing-ver-",
+        "seoul/skzoo-plush-cross-bag-ver",
+        "skzoo-plush-cross-bag-ver",
+        "seoul/skzoo-mini-backpack-keyring-ver",
+        "skzoo-mini-backpack-keyring-ver",
+        "seoul/skzoo-hair-clip-ver",
+        "skzoo-hair-clip-ver",
+        "seoul/skzoo-fleece-hoodie-zip-up-ver",
+        "skzoo-fleece-hoodie-zip-up-ver",
+        "seoul/skzoo-figure-pen",
+        "skzoo-figure-pen",
+        "seoul/photocards",
+        "photocards",
+        "seoul/photocards/tasy-plush-original-ver",
+        "tasy-plush-original-ver",
+        "seoul/photocards/tasy-plush-baby-ver",
+        "tasy-plush-baby-ver",
+        "seoul/photocards/stayzone-d5",
+        "stayzone-d5",
+        "seoul/photocards/stayzone-d4",
+        "stayzone-d4",
+        "seoul/photocards/stayzone-d3",
+        "stayzone-d3",
+        "seoul/photocards/stayzone-d2",
+        "stayzone-d2",
+        "seoul/photocards/stayzone-d1",
+        "stayzone-d1",
+        "seoul/photocards/ssjyp-package-event-superstar",
+        "ssjyp-package-event-superstar",
+        "seoul/photocards/ssjyp-mission-event-superstar",
+        "ssjyp-mission-event-superstar",
+        "seoul/photocards/skzoo-plush-cross-bag",
+        "skzoo-plush-cross-bag",
+        "seoul/photocards/ring",
+        "ring",
+        "seoul/photocards/online-benefit",
+        "online-benefit",
+        "seoul/photocards/offline-benefit",
+        "offline-benefit",
+        "seoul/photocards/check-shirt",
+        "check-shirt",
+        "seoul/photocards/card-holder-keyring",
+        "card-holder-keyring",
+        "seoul/image-picket-ver",
+        "image-picket-ver",
+        "japan",
+        "japan/photocard",
+        "photocard",
+        "japan/photocard/week-1-ld-unit",
+        "week-1-ld-unit",
+        "japan/photocard/week-1-ld",
+        "week-1-ld",
+        "japan/photocard/week-1",
+        "week-1",
+        "japan/photocard/vip-upgrade-benefit",
+        "vip-upgrade-benefit",
+        "japan/photocard/suiatsu-d4-nagoya-d2",
+        "suiatsu-d4-nagoya-d2",
+        "japan/photocard/suiatsu-d3-nagoya-d1",
+        "suiatsu-d3-nagoya-d1",
+        "japan/photocard/suiatsu-d2-tokyo-d2",
+        "suiatsu-d2-tokyo-d2",
+        "japan/photocard/suiatsu-d1-tokyo-d1",
+        "suiatsu-d1-tokyo-d1",
+        "japan/photocard/stay-japan-fanclub-golden status",
+        "stay-japan-fanclub-golden status",
+        "japan/photocard/pop-up-benefit",
+        "pop-up-benefit",
+        "japan/photocard/photocard-set-b",
+        "photocard-set-b",
+        "japan/photocard/photocard-set-a",
+        "photocard-set-a",
+        "japan/photocard/online-benefit",
+        "japan/merch",
+        "merch",
+        "japan/merch/trading-card-case",
+        "trading-card-case",
+        "japan/merch/trading-card",
+        "trading-card",
+        "japan/merch/trading-card/units",
+        "units",
+        "japan/merch/towel-holder",
+        "towel-holder",
+        "japan/merch/skoo-scrunchie",
+        "skoo-scrunchie",
+        "japan/merch/shoulder-pouch",
+        "shoulder-pouch",
+        "japan/merch/profile-card",
+        "profile-card",
+        "japan/merch/photo-face-towel",
+        "photo-face-towel",
+        "japan/merch/multi-strap",
+        "multi-strap",
+        "japan/merch/multi-pouch",
+        "multi-pouch",
+        "japan/merch/muffler-towel",
+        "muffler-towel",
+        "japan/merch/member-t-shirt",
+        "member-t-shirt",
+        "japan/merch/key-holder",
+        "key-holder",
+        "japan/merch/image-picket-case",
+        "image-picket-case",
+        "japan/merch/image-picket",
+        "image-picket",
+        "japan/merch/face-key-ring",
+        "face-key-ring",
+        "japan/merch/earrings",
+        "earrings",
+        "japan/merch/carabiner-pouch",
+        "carabiner-pouch",
+        "japan/merch/badges",
+        "badges",
+        "japan/merch/acrylic-stand",
+        "acrylic-stand",
+        "japan/merch/3-piece-badge-designed-by-skz",
+        "3-piece-badge-designed-by-skz"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "tours-unveil-op-1-i-am-not",
+      "album_title": "Unveil OP 1 I AM Not",
+      "source": "tours",
+      "hasPortadas": true,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [
+        "regular"
+      ],
+      "photocardsVersions": [
+        "photocard"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "tours-unveil-op-2-i-am-who",
+      "album_title": "Unveil OP 2 I AM Who",
+      "source": "tours",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "tours-unveil-op-2-i-am-who"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "tours-unveil-op-3-i-am-you",
+      "album_title": "Unveil OP 3 I AM You",
+      "source": "tours",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "tours-unveil-op-3-i-am-you"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
       "region": "korea",
       "album_slug": "inclusions-korean-album-oddinary",
       "album_title": "Oddinary",
@@ -296,6 +1887,74 @@
         "pob-yes24",
         "polaroid",
         "set"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "collabs-brands-nacific",
+      "album_title": "Nacific",
+      "source": "collabs",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "collabs-brands-nacific"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "collabs-magazines",
+      "album_title": "Magazines",
+      "source": "collabs",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "collabs-magazines"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "japan",
+      "album_slug": "memberships-japan",
+      "album_title": "Memberships Japan",
+      "source": "memberships",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "memberships-japan"
+      ],
+      "pobVersions": [],
+      "inclusionVersions": []
+    },
+    {
+      "group_slug": "stray-kids",
+      "region": "korea",
+      "album_slug": "memberships-korean",
+      "album_title": "Memberships Korean",
+      "source": "memberships",
+      "hasPortadas": false,
+      "hasPhotocards": true,
+      "hasPobs": false,
+      "hasInclusions": false,
+      "portadasKinds": [],
+      "photocardsVersions": [
+        "memberships-korean"
       ],
       "pobVersions": [],
       "inclusionVersions": []

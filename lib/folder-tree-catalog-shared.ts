@@ -62,6 +62,53 @@ export type FolderTreeCatalog = {
   removedAlbumKeys?: string[];
 };
 
+function folderTreeMergeKey(folder: FolderTreeAlbum) {
+  return [
+    compactFolderKey(folder.group_slug),
+    folder.source,
+    folder.region,
+    compactFolderKey(folder.album_slug || folder.album_title),
+  ].join("|");
+}
+
+function mergeVersionList(a: string[] | undefined, b: string[] | undefined) {
+  const map = new Map<string, string>();
+  for (const version of [...(a || []), ...(b || [])]) {
+    const key = compactFolderKey(version);
+    if (!key || map.has(key)) continue;
+    map.set(key, version);
+  }
+  return [...map.values()];
+}
+
+/** Keeps every album from both trees. A partial production scan must not drop the published index. */
+export function mergeFolderTreeCatalogs(base: FolderTreeCatalog, extra: FolderTreeCatalog): FolderTreeCatalog {
+  const map = new Map<string, FolderTreeAlbum>();
+  for (const folder of base.albums || []) map.set(folderTreeMergeKey(folder), folder);
+  for (const folder of extra.albums || []) {
+    const key = folderTreeMergeKey(folder);
+    const prev = map.get(key);
+    if (!prev) {
+      map.set(key, folder);
+      continue;
+    }
+    map.set(key, {
+      ...prev,
+      ...folder,
+      album_title: folder.album_title || prev.album_title,
+      hasPortadas: prev.hasPortadas || folder.hasPortadas,
+      hasPhotocards: prev.hasPhotocards || folder.hasPhotocards,
+      hasPobs: prev.hasPobs || folder.hasPobs,
+      hasInclusions: prev.hasInclusions || folder.hasInclusions,
+      portadasKinds: mergeVersionList(prev.portadasKinds, folder.portadasKinds),
+      photocardsVersions: mergeVersionList(prev.photocardsVersions, folder.photocardsVersions),
+      pobVersions: mergeVersionList(prev.pobVersions, folder.pobVersions),
+      inclusionVersions: mergeVersionList(prev.inclusionVersions, folder.inclusionVersions),
+    });
+  }
+  return { albums: [...map.values()] };
+}
+
 export function compactFolderKey(s: string): string {
   return String(s || "")
     .toLowerCase()
@@ -154,7 +201,8 @@ export function folderMatchesLibraryGroup(
 
 export function folderIsLibraryPhotocardsCollection(folder: FolderTreeAlbum): boolean {
   if (folder.source !== "albums") return true;
-  return folder.hasPhotocards || folder.hasPobs || folder.photocardsVersions.length > 0 || folder.pobVersions.length > 0;
+  // Empty album folders still belong in Biblioteca so the collaborative empty state can show.
+  return true;
 }
 
 const LIBRARY_PC_FOLDER =

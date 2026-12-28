@@ -842,10 +842,23 @@ function normalizeMockPcUrl(url: string): string {
   return normalizeStemAndTail(encoded, url);
 }
 
+const MOCK_PC_CACHE_LIMIT = 8000;
+const resolveMockPcImageUrlCache = new Map<string, string>();
+const mockPcImageCandidatesCache = new Map<string, string[]>();
+const mockPcBackCandidatesCache = new Map<string, string[]>();
+
+function rememberMockPcCache<T>(map: Map<string, T>, key: string, value: T): T {
+  if (map.size >= MOCK_PC_CACHE_LIMIT) map.clear();
+  map.set(key, value);
+  return value;
+}
+
 export function resolveMockPcImageUrl(src: string | null | undefined): string {
   const raw = String(src ?? "").trim();
   if (!raw || !/^\/mock-pcs\//i.test(raw)) return raw;
-  return normalizeMockPcUrl(raw);
+  const cached = resolveMockPcImageUrlCache.get(raw);
+  if (cached) return cached;
+  return rememberMockPcCache(resolveMockPcImageUrlCache, raw, normalizeMockPcUrl(raw));
 }
 
 const DEFAULT_PC_BACK = "/mock-pcs/groups/default-back.png";
@@ -882,6 +895,9 @@ export function buildMockPcBackCandidates(
   storedBack?: string | null,
   fallbackSrc: string = DEFAULT_PC_BACK,
 ): string[] {
+  const cacheKey = `${String(frontSrc ?? "")}\n${String(storedBack ?? "")}\n${String(fallbackSrc ?? "")}`;
+  const cached = mockPcBackCandidatesCache.get(cacheKey);
+  if (cached) return cached;
   const out: string[] = [];
   const push = (v: string) => {
     const t = String(v || "").trim();
@@ -963,7 +979,7 @@ export function buildMockPcBackCandidates(
   }
 
   if (fallbackSrc) push(encodeMockPcPathUrl(fallbackSrc) || fallbackSrc);
-  return out;
+  return rememberMockPcCache(mockPcBackCandidatesCache, cacheKey, out);
 }
 
 export function resolveMockPcBackUrl(
@@ -978,6 +994,9 @@ export function buildMockPcImageCandidates(
   src: string | null | undefined,
   fallbackSrc?: string,
 ): string[] {
+  const cacheKey = `${String(src ?? "")}\n${String(fallbackSrc ?? "")}`;
+  const cached = mockPcImageCandidatesCache.get(cacheKey);
+  if (cached) return cached;
   const out: string[] = [];
   const push = (v: string) => {
     const t = String(v || "").trim();
@@ -1048,5 +1067,5 @@ export function buildMockPcImageCandidates(
 
   if (base !== canonical) push(base);
   if (fallback && out.length < MAX_CANDIDATES) push(fallback);
-  return out;
+  return rememberMockPcCache(mockPcImageCandidatesCache, cacheKey, out);
 }

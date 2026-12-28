@@ -197,7 +197,7 @@ function mapCatalogItemRows(all: any[], catalog: LibraryCatalog, keepPersonal = 
   return itemsData;
 }
 
-const FOLDER_TREE_CACHE_KEY = "mkb_folder_tree_v1";
+const FOLDER_TREE_CACHE_KEY = "mkb_folder_tree_v2";
 
 type GroupRow = { id: number; name: string | null };
 type AlbumRow = { id: number; name: string | null; release_date: string | null };
@@ -1165,18 +1165,6 @@ function LibraryItemCard({
   const total = totalOwnedQtyFromCounts(counts);
   const available = total > 0 ? 1 : 0;
   const tooltipLines = formatTooltipLines(counts, inBinder, hideBinder);
-  const searchParams = useSearchParams();
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  // 1. Obtenemos TU id al cargar
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) setCurrentUserId(data.user.id);
-    });
-  }, []);
-
-  // 2. Definimos el objetivo (Si hay 'u' en la URL, miramos a ese, si no, a ti)
-  const targetUserId = searchParams.get('u') || currentUserId;
   const prettyGroup = prettySlug(groupName);
   const prettyAlbum = prettyAlbumDisplay(albumName);
   const prettyVersion = prettyVersionLabel(item.version, item.version_name);
@@ -3737,6 +3725,16 @@ const albumOptions = useMemo(() => {
   });
 }, [universeForAlbum, albumById, fGroup, groupNameById, fCollectionKind, folderTree.removedAlbumKeys, loadingMore, items.length]);
 
+const catalogAlbumNames = useMemo(() => {
+  const names = new Set<string>();
+  for (const it of items) {
+    if (String(it.version || "") === "personal") continue;
+    const albumName = it.album_id != null ? albumById[it.album_id]?.name ?? "" : "";
+    if (albumName) names.add(albumName);
+  }
+  return [...names];
+}, [items, albumById]);
+
 const folderAlbumOptions = useMemo(() => {
   if (fCollectionKind === "personal") return [];
   const groupName = fGroup === "all" ? null : groupNameById[fGroup] ?? null;
@@ -3755,11 +3753,7 @@ const folderAlbumOptions = useMemo(() => {
     if (catalog === "inclusions" && !folderIsLibraryInclusionsCollection(f)) continue;
     if (catalog === "photocards" && !folderIsLibraryPhotocardsCollection(f)) continue;
     if (fCollectionKind !== "all" && folderLibraryCollectionKind(f) !== fCollectionKind) continue;
-    const hasCatalogItems = items.some((it) => {
-      if (String(it.version || "") === "personal") return false;
-      const albumName = it.album_id != null ? albumById[it.album_id]?.name ?? "" : "";
-      return Boolean(albumName) && folderAlbumMatchesTitle(f, albumName);
-    });
+    const hasCatalogItems = catalogAlbumNames.some((albumName) => folderAlbumMatchesTitle(f, albumName));
     const claimedByPersonal = personalItems.some((it) => {
       const albumName = it.album_id != null ? albumById[it.album_id]?.name ?? "" : "";
       if (albumName && folderAlbumMatchesTitle(f, albumName)) return true;
@@ -3789,7 +3783,7 @@ const folderAlbumOptions = useMemo(() => {
   }
   extra.sort((a, b) => a.album_title.localeCompare(b.album_title, "es", { sensitivity: "base", numeric: true }));
   return extra;
-}, [folderTree, albumOptions, albumById, fGroup, groupNameById, catalog, fCollectionKind, items, personalItems]);
+}, [folderTree, albumOptions, albumById, fGroup, groupNameById, catalog, fCollectionKind, items, personalItems, catalogAlbumNames]);
 
 const albumMenuOptions = useMemo(() => {
   const selectedGroupName = fGroup === "all" ? null : groupNameById[fGroup] ?? null;
@@ -3872,6 +3866,12 @@ const versionOptions = useMemo(() => {
   const personalVersionKeys = new Set(
     personalItems.map((it) => compactFolderKey(it.version_name || "")).filter(Boolean),
   );
+  const catalogVersionKeys = new Set(
+    universeForVersion
+      .filter((it) => String(it.version || "") !== "personal")
+      .map((it) => compactFolderKey(it.version || ""))
+      .filter(Boolean),
+  );
   const fromFolders = selectedFolderAlbums.flatMap((f) => {
     if (catalog === "inclusions") return f.inclusionVersions;
     const pobFolders = [
@@ -3882,9 +3882,8 @@ const versionOptions = useMemo(() => {
     if (fPobKind === "regular") return f.photocardsVersions.filter((version) => !isPobVersionSlug(version));
     return [...f.photocardsVersions, ...f.pobVersions];
   }).filter((version) => {
-    const hasCatalog = universeForVersion.some((it) => String(it.version || "") !== "personal" && folderVersionMatches(it.version, version));
-    if (hasCatalog) return true;
     const key = compactFolderKey(version);
+    if (key && catalogVersionKeys.has(key)) return true;
     if (key && personalVersionKeys.has(key)) return false;
     return true;
   });
@@ -4023,6 +4022,26 @@ if (skip !== "pobKind" && opts.fPobKind !== "all") {
 
   return true;
 }
+const placedCountByTwinKey = useMemo(() => {
+  const map = new Map<string, number>();
+  for (const row of items) {
+    const n = placedByItem[row.id] ?? 0;
+    if (!n) continue;
+    const key = catalogTwinKey(row);
+    map.set(key, (map.get(key) ?? 0) + n);
+  }
+  return map;
+}, [items, placedByItem]);
+
+const placedTwinKeys = useMemo(() => {
+  const keys = new Set<string>();
+  if (!placedReady) return keys;
+  for (const it of items) {
+    if ((placedByItem[it.id] ?? 0) > 0) keys.add(catalogTwinKey(it));
+  }
+  return keys;
+}, [items, placedByItem, placedReady]);
+
 const filtered = useMemo(() => {
   const source = fCollectionKind === "personal" ? personalItems : items;
   const list = source.filter((it) => {
@@ -4054,9 +4073,7 @@ const filtered = useMemo(() => {
     }
 
     if (fInBinder && placedReady) {
-      const key = catalogTwinKey(it);
-      const placed = items.some((row) => catalogTwinKey(row) === key && (placedByItem[row.id] ?? 0) > 0);
-      if (!placed) return false;
+      if (!placedTwinKeys.has(catalogTwinKey(it))) return false;
     }
     if (fMultiQty) {
       const owned =
@@ -4064,7 +4081,8 @@ const filtered = useMemo(() => {
       if (owned <= 1) return false;
     }
 
-    return matchesQuery(it, q, itemSearchExtra(it));
+    if (q.trim() && !matchesQuery(it, q, itemSearchExtra(it))) return false;
+    return true;
   });
   const named = list.map((it) => ({
     ...it,
@@ -4098,7 +4116,7 @@ const filtered = useMemo(() => {
     return (priceScoreByItem[b.id] ?? 0) - (priceScoreByItem[a.id] ?? 0);
   });
   return copy;
-}, [items, personalItems, invByItem, q, fStatus, fGroup, fCollectionKind, fAlbum, fAlbumMatchingIds, fVersion, fMember, fUnit, fPobKind, fInBinder, fMultiQty, placedByItem, placedReady, folderTree, albumById, groupNameById, catalogSort, stockDateByItem, priceScoreByItem]);
+}, [items, personalItems, invByItem, q, fStatus, fGroup, fCollectionKind, fAlbum, fAlbumMatchingIds, fVersion, fMember, fUnit, fPobKind, fInBinder, fMultiQty, placedByItem, placedReady, placedTwinKeys, folderTree, albumById, groupNameById, catalogSort, stockDateByItem, priceScoreByItem]);
 
   const selectedFolderHasNoItems = useMemo(() => {
     if (fAlbum === "all" && fCollectionKind === "all" && fVersion === "all" && fPobKind === "all") return false;
@@ -4914,26 +4932,44 @@ const commitStockForItem = useCallback(
             </div>
 
             {userId && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, justifyContent: "flex-end" }}>
-              <label style={{ ...filterLabelStyle, minHeight: 38, cursor: "pointer" }}>
+            <div className="library-filter-checks">
+              <label className="library-filter-check" style={{ ...filterLabelStyle, minHeight: 38, cursor: "pointer", flexWrap: "nowrap", alignItems: "flex-start" }}>
                 <input
                   type="checkbox"
                   checked={fInBinder}
                   onChange={(e) => setFInBinder(e.target.checked)}
                   style={{ width: 16, height: 16, accentColor: "var(--color-primary)" }}
                 />
-                {t("library.filters.placed_in_binders")}
+                <span>{t("library.filters.placed_in_binders")}</span>
               </label>
-              <label style={{ ...filterLabelStyle, minHeight: 38, cursor: "pointer" }}>
+              <label className="library-filter-check" style={{ ...filterLabelStyle, minHeight: 38, cursor: "pointer", flexWrap: "nowrap", alignItems: "flex-start" }}>
                 <input
                   type="checkbox"
                   checked={fMultiQty}
                   onChange={(e) => setFMultiQty(e.target.checked)}
                   style={{ width: 16, height: 16, accentColor: "var(--color-primary)" }}
                 />
-                {t("library.filters.multi_qty")}
+                <span>{t("library.filters.multi_qty")}</span>
               </label>
             </div>
+            )}
+            {isMobileViewport && (
+              <div className="library-filter-sheet-actions">
+                <button
+                  type="button"
+                  data-kbd="cancel"
+                  onClick={() => setShowFiltersPanel(false)}
+                >
+                  {t("common.close") || "Cerrar"}
+                </button>
+                <button
+                  type="button"
+                  data-kbd="confirm"
+                  onClick={() => setShowFiltersPanel(false)}
+                >
+                  {t("common.apply") || "Aplicar"}
+                </button>
+              </div>
             )}
           </div>
 
@@ -5179,7 +5215,6 @@ const commitStockForItem = useCallback(
           )}
 
           <div
-            key={`lib-grid-${fGroup}-${fAlbum}-${fVersion}-${fMember}-${fUnit}-${fPobKind}-${currentPage}`}
             className="library-cards-grid"
             data-tour="lib-grid"
             style={{
@@ -5194,8 +5229,7 @@ const commitStockForItem = useCallback(
           >
             {paginatedItems.map((it, cardIndex) => {
               const counts = invByItem[it.id] ?? emptyCounts();
-              const twinKey = catalogTwinKey(it);
-              const inBinder = items.reduce((n, row) => n + (catalogTwinKey(row) === twinKey ? placedByItem[row.id] ?? 0 : 0), 0);
+              const inBinder = placedCountByTwinKey.get(catalogTwinKey(it)) ?? 0;
               const faceValue = cardFace[it.id] ?? "front";
               const groupName = it.group_id ? (groupNameById[it.group_id] ?? `Grupo ${it.group_id}`) : "—";
               const albumName = it.album_id ? (albumById[it.album_id]?.name ?? `Álbum ${it.album_id}`) : "—";

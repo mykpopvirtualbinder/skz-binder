@@ -105,13 +105,21 @@ export async function readCatalogTombstones(admin: Admin): Promise<CatalogTombst
   return stones;
 }
 
-export function hideRemovedFolders(tree: FolderTreeCatalog, stones: CatalogTombstone[]): FolderTreeCatalog {
+export function hideRemovedFolders(
+  tree: FolderTreeCatalog,
+  stones: CatalogTombstone[],
+  liveAlbumKeys?: Set<string>,
+): FolderTreeCatalog {
   const albums = new Set<string>();
   const groups = new Set<string>();
   const versions = new Set<string>();
   for (const stone of stones) {
     if (stone.kind === "album") {
-      for (const key of [...keysOf(stone.albumTitle), ...keysOf(stone.albumSlug)]) albums.add(key);
+      for (const key of [...keysOf(stone.albumTitle), ...keysOf(stone.albumSlug)]) {
+        // A deleted duplicate can share the normalized name of an album that is still in the catalog.
+        if (liveAlbumKeys?.has(key)) continue;
+        albums.add(key);
+      }
     } else if (stone.kind === "group") {
       for (const key of [...keysOf(stone.groupName), ...keysOf(stone.groupSlug)]) groups.add(key);
     } else if (stone.kind === "folder") {

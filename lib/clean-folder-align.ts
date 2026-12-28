@@ -328,6 +328,12 @@ function rewriteCandidates(url: string) {
       "albums/korean/in-life/pobs/mecina/008-front-in.png",
     ),
   );
+  push(
+    rel.replace(
+      /^albums\/korean\/in-life\/pobs\/mecina\/01-front-in\.png$/i,
+      "albums/korean/in-life/pobs/mecina/008-front-in.png",
+    ),
+  );
   push(rel.replace(/^photocards\/events\//, "events/"));
   // SKZ2020 album units were also imported as the high-five event copies.
   const highFive = rel.match(

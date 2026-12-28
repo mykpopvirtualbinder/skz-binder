@@ -3208,7 +3208,7 @@ const [binderTitle, setBinderTitle] = useState<string>(t('common.loading'));
   const [pagesCount, setPagesCount] = useState<number>(0);
   const pageFromUrl = Number(searchParams.get("page"));
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(
-    Number.isFinite(pageFromUrl) && pageFromUrl > 0 ? Math.floor(pageFromUrl) : 0,
+    Number.isFinite(pageFromUrl) && pageFromUrl >= 0 ? Math.floor(pageFromUrl) : 0,
   );
   const [binderPages, setBinderPages] = useState<
     Array<{ id: number; page_index: number; layout_type: LayoutType }>
@@ -5801,14 +5801,21 @@ const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
  const onDropSwap = useCallback(
   async (p: DragPayload, toSlot: number) => {
     if (!pageId) return;
-    // ✅ guardar estado ANTES del cambio
-   await pushUndoSnapshot();
 
     const fromPageId = p.fromPageId;
     const fromSlot = p.fromSlot;
 
     // mismo slot misma página: nada
     if (fromPageId === pageId && fromSlot === toSlot) return;
+
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Cambiar el orden de estas photocards?",
+    );
+    if (!ok) return;
+
+    // ✅ guardar estado ANTES del cambio
+   await pushUndoSnapshot();
 
     // ---------- MISMA PÁGINA (tu lógica actual) ----------
     if (fromPageId === pageId) {
@@ -5964,7 +5971,7 @@ const [dragOverSlot, setDragOverSlot] = useState<number | null>(null);
     setRefreshTick((t: number) => t + 1);
     setStatus("Movida a otra página ✅ ");
   },
-  [pageId, slotItems, slotFace, slotRot, slotFlipH, persistSwapSafe, rebuildThumbsForPage]
+  [pageId, slotItems, slotFace, slotRot, slotFlipH, persistSwapSafe, rebuildThumbsForPage, showConfirm, t, pushUndoSnapshot]
 );
   
 
@@ -6081,6 +6088,12 @@ member_id: (it as any).member_id != null ? Number((it as any).member_id) : null,
       const last = layoutDef.slots;
       if (atSlot < 1 || atSlot > last) return;
 
+      const ok = await showConfirm(
+        t("common.confirm") || "Confirmar",
+        "¿Cambiar el orden de las photocards para hacer hueco?",
+      );
+      if (!ok) return;
+
       for (let i = last - steps + 1; i <= last; i++) {
         if (slotItems[i]) {
           setError("No hay espacio para hacer hueco: libera el último slot primero.");
@@ -6123,7 +6136,7 @@ setShiftFx({ kind: "make", at: atSlot, steps, tick: Date.now() });
 
       setIsShifting(false);
     },
-    [pageId, isShifting, layoutDef.slots, slotItems, slotRot, slotFlipH, slotFace, applyShiftState, persistSlotsBulk]
+    [pageId, isShifting, layoutDef.slots, slotItems, slotRot, slotFlipH, slotFace, applyShiftState, persistSlotsBulk, showConfirm, t]
   );
   const makeRoomAtGlobal = useCallback(
   async (atSlot: number, steps = 1) => {
@@ -6152,6 +6165,12 @@ setShiftFx({ kind: "make", at: atSlot, steps, tick: Date.now() });
     if (atSlot < 1) return;
     const firstPageSlots = pageSlotCounts[0];
     if (atSlot > firstPageSlots) return;
+
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Cambiar el orden de las photocards para hacer hueco?",
+    );
+    if (!ok) return;
 
     const startGlobal = atSlot; // porque empezamos en la primera página del slice
     const lastGlobal = totalSlots;
@@ -6305,7 +6324,7 @@ setShiftFx({ kind: "make", at: atSlot, steps, tick: Date.now() });
     // recarga la página actual desde DB
     setRefreshTick((t: number) => t + 1);
   },
-  [binderId, pageId, binderPages, isShifting, setShiftFx, supabase]
+  [binderId, pageId, binderPages, isShifting, setShiftFx, supabase, showConfirm, t]
 );
 
 const closeGapAtGlobal = useCallback(
@@ -6331,6 +6350,12 @@ const closeGapAtGlobal = useCallback(
     if (atSlot < 1) return;
     const firstPageSlots = pageSlotCounts[0];
     if (atSlot > firstPageSlots) return;
+
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Cambiar el orden de las photocards para cerrar el hueco?",
+    );
+    if (!ok) return;
 
     const startGlobal = atSlot;
     const lastGlobal = totalSlots;
@@ -6456,7 +6481,7 @@ const closeGapAtGlobal = useCallback(
     setIsShifting(false);
     setRefreshTick((t: number) => t + 1);
   },
-  [binderId, pageId, binderPages, isShifting, setShiftFx, supabase]
+  [binderId, pageId, binderPages, isShifting, setShiftFx, supabase, showConfirm, t]
 );
 const lastSlotDragRef = useRef<DragPayload | null>(null);
 
@@ -6470,13 +6495,19 @@ function setDragData(dt: DataTransfer, json: string) {
 }
   const closeGapAt = useCallback(
     async (atSlot: number, steps = 1) => {
-      if (!pageId) return;
-      if (isShifting) return;
+    if (!pageId) return;
+    if (isShifting) return;
 
-      const last = layoutDef.slots;
-      if (atSlot < 1 || atSlot > last) return;
+    const last = layoutDef.slots;
+    if (atSlot < 1 || atSlot > last) return;
 
-      setIsShifting(true);
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Cambiar el orden de las photocards para cerrar el hueco?",
+    );
+    if (!ok) return;
+
+    setIsShifting(true);
       setError(null);
 setShiftFx({ kind: "close", at: atSlot, steps, tick: Date.now() });
       const state = new Map<number, { item: SlotItem | null; rot: number; flip: boolean; face: "front" | "back" }>();
@@ -6515,7 +6546,7 @@ setShiftFx({ kind: "close", at: atSlot, steps, tick: Date.now() });
 
       setIsShifting(false);
     },
-    [pageId, isShifting, layoutDef.slots, slotItems, slotRot, slotFlipH, slotFace, applyShiftState, persistSlotsBulk]
+    [pageId, isShifting, layoutDef.slots, slotItems, slotRot, slotFlipH, slotFace, applyShiftState, persistSlotsBulk, showConfirm, t]
   );
 
 const LayoutMiniPreview = ({
@@ -6540,7 +6571,7 @@ const LayoutMiniPreview = ({
   const cols = def.cols;
 
   const preset = size === "modal"
-  ? { maxW: 220, maxH: 310, padding: 10 }
+  ? (isMobile ? { maxW: 156, maxH: 220, padding: 4 } : { maxW: 220, maxH: 310, padding: 10 })
   : size === "picker"
   ? { maxW: 110, maxH: 76, padding: 4 }
   : { maxW: 70, maxH: 100, padding: 1 };
@@ -6550,8 +6581,11 @@ const LayoutMiniPreview = ({
   const rowW = cols * slotW + (cols - 1) * previewGap;
   const naturalW = rowW;
   const naturalH = baseRows * slotH + (baseRows - 1) * previewRowGap + (extras > 0 ? previewRowGap + slotH : 0);
-  
-  const scale = Math.min(preset.maxW / naturalW, preset.maxH / naturalH, 1);
+  const boxW = naturalW + preset.padding * 2;
+  const boxH = naturalH + preset.padding * 2;
+  const scale = Math.min(preset.maxW / boxW, preset.maxH / boxH, 1);
+  const scaledW = Math.max(1, boxW * scale);
+  const scaledH = Math.max(1, boxH * scale);
   const baseSlotsArr = Array.from({ length: baseCount }, (_, i) => i + 1);
   const extraSlotsArr = extras > 0 ? Array.from({ length: extras }, (_, i) => baseCount + 1 + i) : [];
   const rows = Array.from({ length: baseRows }, (_, r) => baseSlotsArr.slice(r * cols, (r + 1) * cols));
@@ -6667,8 +6701,8 @@ const Cell = ({ isExtra, meta }: { isExtra?: boolean; meta?: any }) => {
   return ( 
     <div 
       style={{ 
-        width: preset.maxW, 
-        height: preset.maxH, 
+        width: size === "modal" ? "100%" : preset.maxW, 
+        height: size === "modal" ? "100%" : preset.maxH, 
         display: "flex", 
         alignItems: "center", 
         justifyContent: "center", 
@@ -6677,8 +6711,9 @@ const Cell = ({ isExtra, meta }: { isExtra?: boolean; meta?: any }) => {
       aria-hidden="true"
       key={refreshTick} // 👈 PEGA ESTO AQUÍ: Es la "llave" que fuerza la actualización simultánea
     > 
-      <div style={{ transform: `scale(${scale})`, transformOrigin: "center center", padding: preset.padding }}> 
-        <div style={{ display: "flex", flexDirection: "column", gap: previewRowGap }}> 
+      <div style={{ width: scaledW, height: scaledH, position: "relative", flex: "0 0 auto" }}>
+      <div style={{ width: boxW, height: boxH, transform: `scale(${scale})`, transformOrigin: "top left", padding: preset.padding, boxSizing: "border-box" }}> 
+        <div style={{ display: "flex", flexDirection: "column", gap: previewRowGap }}>
           {rows.map((rowSlots, idx) => ( 
             <div key={idx} style={{ 
               width: rowW, 
@@ -6694,6 +6729,7 @@ const Cell = ({ isExtra, meta }: { isExtra?: boolean; meta?: any }) => {
             </div> 
           ))}
         </div>
+      </div>
       </div>
     </div>
   );
@@ -6764,9 +6800,9 @@ const baseCount = total - ex;
         ? "var(--state-info-bg)"
         : "var(--binder-thumb-idle-bg)", 
       cursor: "pointer", 
-      padding: size === "carousel" ? 4 : 8, 
-      width: size === "carousel" ? 80 : undefined,
-      height: size === "carousel" ? 114 : undefined,
+      padding: size === "carousel" ? 4 : 6, 
+      width: size === "carousel" ? 80 : "100%",
+      height: size === "carousel" ? 114 : "100%",
       boxSizing: "border-box",
       overflow: "hidden",
       position: "relative", 
@@ -6815,7 +6851,7 @@ const baseCount = total - ex;
 
 <div
   className="pageThumbPreview"
-  style={{ overflow: "hidden" }}
+  style={{ overflow: "hidden", width: "100%", height: size === "modal" ? "100%" : undefined }}
 >
 
 <LayoutMiniPreview 
@@ -7230,6 +7266,12 @@ async function doRedo(): Promise<void> {
   const toIdx = cur.findIndex((p) => p.id === dropPageId);
   if (fromIdx < 0 || toIdx < 0) return;
 
+  const ok = await showConfirm(
+    t("common.confirm") || "Confirmar",
+    `¿Mover la página ${fromIdx + 1} a la posición ${toIdx + 1}?`,
+  );
+  if (!ok) return;
+
   // ✅ guardar estado ANTES del cambio
   if (pagesOpen) {
     pushPagesModalUndoSnapshot();
@@ -7255,12 +7297,17 @@ async function doRedo(): Promise<void> {
  persistPageOrder,
  pushUndoSnapshot,
  pagesOpen,
+ showConfirm,
+ t,
 ]
 );
 const movePcToPageFromCarousel = useCallback(
   async (drag: DragPayload, toPageId: number) => {
-    // ✅ guardar estado ANTES del cambio
-   await pushUndoSnapshot();
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Mover esta photocard a otra página?",
+    );
+    if (!ok) return;
 
     // 1) localizar la página destino y cuántos slots tiene
     const destPage = binderPages.find((x) => x.id === toPageId);
@@ -7297,6 +7344,8 @@ const movePcToPageFromCarousel = useCallback(
       return;
     }
 
+    await pushUndoSnapshot();
+
     // 3) construir payload destino (real/custom)
     const toPayload: PersistSlotPayload =
       drag.is_custom
@@ -7321,7 +7370,7 @@ const movePcToPageFromCarousel = useCallback(
     setStatus("Movida a otra página ✅");
     setRefreshTick((t: number) => t + 1);
   },
-  [binderPages, supabase, persistSlotStateForPage]
+  [binderPages, supabase, persistSlotStateForPage, pushUndoSnapshot, showConfirm, t]
 );
 useEffect(() => { 
     let cancelled = false; 
@@ -7706,6 +7755,13 @@ if (!itemsRes.error) {
 
  const changeLayout = async (next: LayoutType) => {
     if (!binderId || !pageId) return;
+    if (next === layout) return;
+
+    const ok = await showConfirm(
+      t("common.confirm") || "Confirmar",
+      "¿Cambiar el layout de esta página? Las photocards se recolocarán.",
+    );
+    if (!ok) return;
 
     setLoading(true);
     setError(null);
@@ -8658,10 +8714,11 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
   <div 
     style={{ 
       display: "grid", 
-      gridTemplateColumns: isMobile ? "1fr" : "repeat(auto-fill, minmax(280px, 1fr))", 
-      gap: isMobile ? "25px" : "14px", 
-      alignItems: "center", // Centrado de las celdas en la grid
-      width: "100%" 
+      gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(280px, 1fr))", 
+      gap: isMobile ? "12px" : "14px", 
+      alignItems: "start",
+      width: "100%",
+      paddingBottom: isMobile ? 28 : 0,
     }} 
   > 
     {/* Página 134 del PDF */}
@@ -8742,8 +8799,8 @@ const ordered = binderPages.slice().sort((a, b) => a.page_index - b.page_index);
       style={{
         position: 'relative',
         width: '100%',
-        maxWidth: isMobile ? '240px' : '280px',
-        aspectRatio: '3 / 4.2',
+        maxWidth: isMobile ? '100%' : '280px',
+        aspectRatio: isMobile ? '3 / 4.4' : '3 / 4.2',
         margin: '0 auto',
         borderRadius: 12,
         cursor: 'pointer',
@@ -10253,11 +10310,8 @@ const deleteCurrentPage = useCallback(async () => {
       return;
     }
 
-    setStatus("Reordenando páginas...");
-    if (navigator.vibrate) navigator.vibrate(50); // Pequeña vibración al confirmar
-
-    // Ejecutamos el intercambio real en la base de datos y estado
     await reorderPagesInState(mobileMoveSourceId, targetPageId);
+    if (navigator.vibrate) navigator.vibrate(50);
     
     // Limpiamos la selección
     setMobileMoveSourceId(null);
@@ -13235,6 +13289,19 @@ const renderCoverChip = (key: CoverFaceKey) => {
   );
 };
 
+useEffect(() => {
+  if (!binderId) return;
+  const el = document.getElementById("pagesCarouselContainer");
+  if (!el) return;
+  if (currentPageIndex <= 0) {
+    el.scrollLeft = 0;
+    return;
+  }
+  const cards = el.querySelectorAll("[data-binder-strip-card]");
+  const card = cards[currentPageIndex] as HTMLElement | undefined;
+  card?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "auto" });
+}, [binderId, currentPageIndex, binderPages.length]);
+
 if (needsAuth) {
   return (
     <div className="binder-page-shell" style={{ padding: "48px 20px", textAlign: "center", maxWidth: 520, margin: "0 auto" }}>
@@ -14284,7 +14351,7 @@ bottom: 8px;
   style={{
     display: "flex",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     gap: "16px",
     width: "100%",
     overflowX: "auto",
@@ -15672,39 +15739,20 @@ onRotateLeft={() => {
     
   }}
 >
- <div 
-    style={{ 
-      width: "100%", maxWidth: 1120, display: "grid", 
-      gridTemplateColumns: "1fr auto 1fr", flexWrap: "wrap", alignItems: "center", gap: 10, 
-    }} 
-  > 
-    {/* Columna izquierda: Vacía porque movimos el botón arriba */} 
-    <div style={{ display: "flex", justifyContent: "flex-start", paddingLeft: "10px" }}> 
-    </div> 
-
-    {/* Columna central: SIEMPRE centrada */} 
-    {/* ... (botones Anterior y Siguiente) ... */}
-    <div style={{ display: "flex", justifyContent: "center" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          flexWrap: "wrap",
-          justifyContent: "center",
-        }}
-      >
+ <div className="binder-page-nav">
+      <div className="binder-page-nav-inner">
         <button
   type="button"
   onClick={goPrev}
   disabled={currentPageIndex <= 0}
+  aria-label="Anterior"
   style={{
-    ...topBtnStyle, // ✅
+    ...topBtnStyle,
     opacity: currentPageIndex <= 0 ? 0.45 : 1,
     cursor: currentPageIndex <= 0 ? "not-allowed" : "pointer",
   }}
 >
-          ◀ Anterior
+          {isMobile ? "◀" : "◀ Anterior"}
         </button>
 
        <div
@@ -15713,7 +15761,7 @@ onRotateLeft={() => {
     fontWeight: 900,
     color: "var(--color-primary)",
     letterSpacing: 0.2,
-  
+    whiteSpace: "nowrap",
   }}
 >
           Página {pageLabel}
@@ -15723,19 +15771,16 @@ onRotateLeft={() => {
           type="button"
           onClick={goNext}
           disabled={currentPageIndex >= Math.max(binderPages.length - 1, 0)}
+          aria-label="Siguiente"
           style={{
             ...topBtnStyle,
             opacity: currentPageIndex >= Math.max(binderPages.length - 1, 0) ? 0.45 : 1,
   cursor: currentPageIndex >= Math.max(binderPages.length - 1, 0) ? "not-allowed" : "pointer",
 }}
         >
-          Siguiente ▶
+          {isMobile ? "▶" : "Siguiente ▶"}
         </button>
       </div>
-    </div>
-
-    {/* Columna derecha: vacía (otro “contrapeso”) */}
-    <div />
  </div>
 </div>
 {/* --- SECCIÓN DE MODALES --- */}

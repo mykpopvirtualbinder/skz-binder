@@ -1662,13 +1662,19 @@ function MePageContent() {
       return;
     }
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !profile?.id) return;
     setLoading(true);
     try {
-      const fileExt = file.name.split('.').pop();
+      const fromName = file.name.includes(".") ? file.name.split(".").pop() : "";
+      const fromType = (file.type.split("/")[1] || "").replace("jpeg", "jpg");
+      const fileExt = (fromName || fromType || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
       const fileName = `${profile.id}-${Math.random()}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(filePath, file, {
+        contentType: file.type || undefined,
+        upsert: false,
+      });
       if (uploadError) throw uploadError;
       const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
       const next = { ...profile, avatar_url: data.publicUrl } as Profile;
@@ -3094,15 +3100,7 @@ function MePageContent() {
                     {f.label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (profile?.is_premium || isAdmin) fileInputRef.current?.click();
-                    else {
-                      setIsAvatarModalOpen(false);
-                      showAlert(t("common.vip_advantage"), t("me.upgrade_premium_avatar"));
-                    }
-                  }}
+                <label
                   style={{
                     borderRadius: "999px",
                     border: "1px solid var(--state-warning-fg)",
@@ -3115,12 +3113,26 @@ function MePageContent() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
+                    position: "relative",
+                  }}
+                  onClick={(event) => {
+                    if (profile?.is_premium || isAdmin) return;
+                    event.preventDefault();
+                    setIsAvatarModalOpen(false);
+                    showAlert(t("common.vip_advantage"), t("me.upgrade_premium_avatar"));
                   }}
                 >
                   <Camera size={14} strokeWidth={2.5} />
                   {t("me.avatar_modal.pill_upload_photo")}
-                </button>
-                <input type="file" ref={fileInputRef} accept="image/*" style={{ display: "none" }} onChange={handleAvatarUpload} />
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*,.heic,.heif"
+                    onChange={handleAvatarUpload}
+                    disabled={!profile?.is_premium && !isAdmin}
+                    style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }}
+                  />
+                </label>
               </div>
 
               {(avatarModalFilter === "all" || avatarModalFilter === "basic") && (

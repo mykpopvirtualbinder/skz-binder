@@ -2109,6 +2109,37 @@ textarea:disabled {
   white-space: nowrap;
 }
 
+.library-filter-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-width: 0;
+  grid-column: span 2;
+}
+
+.library-filters-grid label.library-filter-check {
+  display: flex !important;
+  align-items: flex-start !important;
+  flex-wrap: nowrap !important;
+  gap: 6px;
+  white-space: normal !important;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.library-filter-check input {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.library-filter-check span {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+}
+
 /* =========================================
    RESPONSIVE PASS (GLOBAL)
 ========================================= */
@@ -2566,6 +2597,47 @@ textarea:disabled {
 .pagesCarousel {
   touch-action: pan-x;
   overscroll-behavior-x: contain;
+  justify-content: flex-start !important;
+  scroll-padding-inline: 12px;
+  min-width: 0;
+  max-width: 100%;
+  direction: ltr;
+}
+
+.binder-page-nav {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.binder-page-nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .binder-page-nav-inner {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .binder-page-nav-inner button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-left: 12px;
+    padding-right: 12px;
+    flex: 0 0 auto;
+  }
+
+  .binder-page-nav-inner > div {
+    flex: 1 1 auto;
+    text-align: center;
+  }
 }
 
 .pagesCarousel .pageThumb.pageThumb--carousel {
@@ -3075,6 +3147,41 @@ textarea:disabled {
     font-size: 13px !important;
   }
 
+  .library-filter-checks {
+    grid-column: 1 / -1;
+  }
+
+  .library-filter-sheet-actions {
+    grid-column: 1 / -1;
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-soft);
+  }
+
+  .library-filter-sheet-actions button {
+    min-height: 44px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .library-filter-sheet-actions button[data-kbd="cancel"] {
+    border: 1px solid var(--color-border);
+    background: var(--bg-card);
+    color: var(--text-main);
+  }
+
+  .library-filter-sheet-actions button[data-kbd="confirm"] {
+    border: none;
+    background: var(--color-primary);
+    color: #fff;
+  }
+
   .library-filters-grid {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
@@ -3581,4 +3688,22 @@ html.intro-active body {
     min-height: 0 !important;
     flex: 1 1 auto !important;
   }
+}
+
+.overflow-tip {
+  position: fixed;
+  z-index: 12000;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--text-main) 18%, transparent);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  pointer-events: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

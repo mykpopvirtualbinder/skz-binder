@@ -1,10 +1,21 @@
 "use client";
 
 import Link from 'next/link';
-import { useGlobal } from "./context/GlobalContext";
+import { useOptionalGlobal } from "./context/GlobalContext";
+import es from "./locales/es.json";
+
+function fallbackText(path: string) {
+  const keys = path.split(".");
+  let result: unknown = es;
+  for (const key of keys) {
+    if (result == null || typeof result !== "object" || !(key in result)) return path;
+    result = (result as Record<string, unknown>)[key];
+  }
+  return typeof result === "string" && result ? result : path;
+}
 
 export default function NotFound() {
-  const { t } = useGlobal();
+  const t = useOptionalGlobal()?.t ?? fallbackText;
 
   return (
     <main style={{

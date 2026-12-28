@@ -27,6 +27,19 @@ function fileStem(imageUrl: string | null | undefined) {
   return file.replace(/\.(apng|png|jpe?g|jfif|pjpeg|webp|gif|bmp|avif|svg|hei[cf])$/i, "");
 }
 
+function canonicalTwinFileName(fileName: string) {
+  return fileName
+    .trim()
+    .replace(/\s+(\.[^.]+)$/, "$1")
+    .replace(/\+(\.[^.]+)$/, "$1")
+    .toLowerCase()
+    .replace(/(^|[+-])bangchan(?=[+.]|$)/g, "$1bang-chan")
+    .replace(/(^|[+-])leeknow(?=[+.]|$)/g, "$1lee-know")
+    .replace(/(^|[+-])chang-bin(?=[+.]|$)/g, "$1changbin")
+    .replace(/(^|[+-])seung-min(?=[+.]|$)/g, "$1seungmin")
+    .replace(/(^|[+-])hyun-jin(?=[+.]|$)/g, "$1hyunjin");
+}
+
 function sortUnitMemberTokens(fileName: string) {
   return fileName.replace(
     /^(\d+-(?:front|back)-)(.+?)(\.[^.]+)$/i,
@@ -37,6 +50,12 @@ function sortUnitMemberTokens(fileName: string) {
       return `${prefix}${parts.join("+")}${ext}`;
     },
   );
+}
+
+/** I Am You reimported each unit photo with the member names reversed and a new file number. */
+function ignoreIAmYouUnitFileNumber(path: string) {
+  if (!/^korean-album\/iamyou\/(?:photocards\/)?unit\//.test(path)) return path;
+  return path.replace(/\/\d+-(front|back)-/i, "/$1-");
 }
 
 function twinSourceUrl(it: TwinRow) {
@@ -72,6 +91,12 @@ export function catalogTwinKey(it: TwinRow) {
     .replace(/\/photocard\//g, "/photocards/")
     .replace(/\/pobs\//g, "/pob/")
     .replace(/\/pob\/(pob-[^/]+)\//g, "/$1/")
+    .replace(/\/pob\/([^/]*pob[^/]*)\//g, "/$1/")
+    .replace(/(^|\/)(seasons-greetings\/(?:korean|japanese|taiwanese)\/[^/]+)\/photocards\//g, "$1$2/")
+    .replace(/\/(?:clear-photocard-set|lenticular-photocard-set)\//g, "/")
+    .replace(/\/korean\/2021\/photocard-set\//g, "/korean/2021/")
+    .replace(/\/japanese\/2025-your-hero\/photocard-set\//g, "/japanese/2025-your-hero/")
+    .replace(/\/korean\/2025-the-street-kids\/set\//g, "/korean/2025-the-street-kids/")
     .replace(/^(korean|japanese|taiwanese)-album\/([^/]+)\/album\//, "$1-album/$2/");
 
   // Byte-identical reimports of the same SKZ2020 / TOP unit cards under events/.
@@ -89,10 +114,57 @@ export function catalogTwinKey(it: TwinRow) {
     /^japanese-album\/top\/(?:album\/)?high-five-event-hi-touch-event\//,
     "japanese-album/top/high-five-event-hi-touch-event/",
   );
+  path = path.replace(
+    /^events\/meet-&-greet\/high-five-event-pc-hi-touch\//,
+    "japanese-album/top/high-five-event-hi-touch-event/",
+  );
+
+  // Same card stored once as the album benefit and again under pobs/.
+  path = path.replace(
+    /^japanese-album\/scars\/pob\/fan-club-benefit\//,
+    "japanese-album/scars/fan-club-benefit/",
+  );
+
+  // Run It Seoul imported under two event folder names.
+  path = path.replace(
+    /^events\/tours\/run-it\/stray-kids-world-tour-run-it-in-seoul\//,
+    "events/tours/stray-kids-world-tour-run-it-in/seoul/",
+  );
+
+  // Japanese Season's Greetings copies that differ only by the pob/ folder or the pop-up path.
+  path = path.replace(
+    /^seasons-greetings\/japanese\/2024-airful-japan\/pob\/lucky-card\//,
+    "seasons-greetings/japanese/2024-airful-japan/lucky-card/",
+  );
+  path = path.replace(
+    /^seasons-greetings\/japanese\/2026-force\/pob\/photo-card-fanclub-only\//,
+    "seasons-greetings/japanese/2026-force/photo-card-fanclub-only/",
+  );
+  path = path.replace(
+    /^seasons-greetings\/japanese\/2026-force\/pop up force 2026 items\/photocard-set\//,
+    "japanese-md/2026-force/photocard-set/",
+  );
+
+  // In Life mecina imported In once as 01 and again as 008. The two files are the same scan.
+  path = path.replace(
+    /^(korean-album\/inlife\/(?:pob\/)?mecina\/)01-front-in\.png$/,
+    "$1008-front-in.png",
+  );
+  // Unit folder copies whose filename dropped I.N., while the image is the Seungmin + I.N. card.
+  path = path.replace(
+    /^korean-album\/inlife\/unit\/008-front-seungmin\.jpe?g$/,
+    "korean-album/inlife/unit/008-front-in+seungmin.jpeg",
+  );
+  path = path.replace(
+    /^korean-album\/inlife\/unit\/009-front-seungmin\.png$/,
+    "korean-album/inlife/unit/009-front-in+seungmin.png",
+  );
 
   const slash = path.lastIndexOf("/");
   if (slash >= 0) {
-    path = path.slice(0, slash + 1) + sortUnitMemberTokens(path.slice(slash + 1));
+    const file = canonicalTwinFileName(path.slice(slash + 1));
+    path = path.slice(0, slash + 1) + sortUnitMemberTokens(file);
+    path = ignoreIAmYouUnitFileNumber(path);
   }
 
   if (path && path.includes("/")) return path;
@@ -139,7 +211,15 @@ function albumFolderVersionScore(it: TwinRow) {
 }
 
 function displayScore(it: TwinRow) {
+  const url = twinSourceUrl(it).toLowerCase();
+  // These twins include a missing or misnamed file. Show the scan that is actually on disk.
+  const existingScan =
+    /\/in-life\/(?:pobs|pob)\/mecina\/008-front-in\.png$/.test(url) ||
+    /\/in-life\/(?:photocards\/)?unit\/00[89]-front-(?:in\+seungmin|seungmin\+in)\.(?:jpe?g|png)$/.test(url)
+      ? 100
+      : 0;
   return (
+    existingScan +
     cleanLayoutScore(it) * 20 +
     albumFolderVersionScore(it) * 12 +
     namedAlbumScore(it) * 10 +

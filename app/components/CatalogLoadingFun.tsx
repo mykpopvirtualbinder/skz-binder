@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useGlobal } from "../context/GlobalContext";
+import { useOptionalGlobal } from "../context/GlobalContext";
 
 export default function CatalogLoadingFun({ title, fullPage }: { title?: string; fullPage?: boolean }) {
-  const { t } = useGlobal();
+  const t = useOptionalGlobal()?.t ?? (() => "");
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {

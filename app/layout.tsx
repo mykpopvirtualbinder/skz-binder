@@ -5,6 +5,7 @@ import "./globals.css";
 import { GlobalProvider } from "./context/GlobalContext";
 import Header from "./components/header";
 import CookieNotice from "./components/CookieNotice";
+import OverflowTipHost from "./components/OverflowTipHost";
 import AddToHomeScreen from "./components/AddToHomeScreen";
 import IntroSplash from "./components/IntroSplash";
 import SiteJsonLd from "./components/SiteJsonLd";
@@ -145,6 +146,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
           <CookieNotice />
           <AddToHomeScreen />
+          <OverflowTipHost />
         </GlobalProvider>
       </body>
     </html>
