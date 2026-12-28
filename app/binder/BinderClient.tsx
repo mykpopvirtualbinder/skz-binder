@@ -6828,6 +6828,7 @@ const baseCount = total - ex;
       position: "relative",
       display: size === "modal" ? "flex" : undefined,
       flexDirection: size === "modal" ? "column" : undefined,
+      textAlign: size === "modal" ? "left" : undefined,
       transition: "all 140ms ease", 
       boxShadow: active
         ? "0 0 18px var(--binder-thumb-active-glow)"
@@ -6846,9 +6847,33 @@ const baseCount = total - ex;
     data-refresh-tick={refreshTick} 
   >
 {size === "modal" ? (
-  <div className="pageThumbModalHead">
+  <div
+    className="pageThumbModalHead"
+    style={{
+      display: "flex",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+      flex: "0 0 auto",
+      minHeight: 28,
+      margin: "0 0 4px",
+      textAlign: "left",
+    }}
+  >
     {showPageNumber && typeof pageNumber === "number" ? (
-      <div className="pageNumBadge" aria-hidden="true">
+      <div
+        className="pageNumBadge"
+        aria-hidden="true"
+        style={{
+          position: "static",
+          fontWeight: 900,
+          fontSize: 15,
+          lineHeight: 1,
+          color: "var(--color-primary)",
+          textAlign: "left",
+        }}
+      >
         {pageNumber}
       </div>
     ) : <span />}
@@ -6861,6 +6886,27 @@ const baseCount = total - ex;
         onClick={(e) => {
           e.stopPropagation();
           onDeletePage(pageId);
+        }}
+        style={{
+          position: "static",
+          width: 26,
+          height: 26,
+          marginLeft: "auto",
+          padding: 0,
+          borderRadius: 999,
+          border: "1px solid var(--state-disabled-border)",
+          background: "var(--bg-card)",
+          color: "var(--state-danger-fg)",
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontWeight: 900,
+          fontSize: 13,
+          lineHeight: 1,
+          opacity: 1,
+          pointerEvents: "auto",
+          transform: "none",
+          cursor: "pointer",
         }}
       >
         ✕

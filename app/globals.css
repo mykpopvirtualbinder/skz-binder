@@ -2687,6 +2687,25 @@ textarea:disabled {
   }
 }
 
+.pageThumb--modal .pageThumbModalHead {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100%;
+  text-align: left;
+}
+.pageThumb--modal .pageThumbModalHead .pageNumBadge {
+  position: static !important;
+  text-align: left;
+}
+.pageThumb--modal .pageThumbModalHead .pageDeleteBtn {
+  position: static !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+
 .catalog-pager-slash {
   display: none;
 }
